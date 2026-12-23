@@ -1,0 +1,43 @@
+// Petites fonctions partagées : fabriquer du HTML sans injection, écrire dates et nombres en français.
+export function h(balise, props = {}, ...enfants) {
+  const e = document.createElement(balise);
+  for (const [cle, v] of Object.entries(props)) {
+    if (v === null || v === undefined || v === false) continue;
+    if (cle.startsWith('on')) e.addEventListener(cle.slice(2), v);
+    else if (cle === 'class') e.className = v;
+    else if (cle === 'checked' || cle === 'value') e[cle] = v;
+    else e.setAttribute(cle, v === true ? '' : v);
+  }
+  e.append(...enfants.flat(3).filter((x) => x !== null && x !== undefined && x !== false));
+  return e;
+}
+
+export const nombre = (x, dec = 0) => x.toLocaleString('fr-FR', { maximumFractionDigits: dec, minimumFractionDigits: dec });
+export const pluriel = (n, mot, plusieurs = mot + 's') => `${nombre(n)} ${n > 1 ? plusieurs : mot}`;
+export const JOUR = 86400000;
+export const ORIGINE = Date.UTC(1957, 9, 4); // le jour 0 : lancement de Spoutnik 1
+export const versJour = (ms) => (ms - ORIGINE) / JOUR;
+export const dateDuJour = (jour) => new Date(ORIGINE + jour * JOUR);
+export const dateLongue = (jour) => dateDuJour(jour).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+export const heure = (ms, s) => new Date(ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: s ? '2-digit' : undefined });
+export const jourCourt = (ms) => new Date(ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+export const jourRelatif = (ms) => {
+  const minuit = (t) => new Date(t).setHours(0, 0, 0, 0);
+  const n = Math.round((minuit(ms) - minuit(Date.now())) / JOUR);
+  if (n === 0) return "Aujourd'hui";
+  if (n === 1) return 'Demain';
+  return new Date(ms).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase());
+};
+const ROSE = ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ouest', 'ouest', 'nord-ouest'];
+export const direction = (az) => { const d = ROSE[Math.round(az / 45) % 8]; return d === 'est' || d === 'ouest' ? `à l’${d}` : `au ${d}`; };
+export const sansAccent = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+export const coord = (lat, lon) => `${nombre(Math.abs(lat), 1)}°\u00a0${lat >= 0 ? 'N' : 'S'}, ${nombre(Math.abs(lon), 1)}°\u00a0${lon >= 0 ? 'E' : 'O'}`;
+export const croix = () => {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 12 12');
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  p.setAttribute('d', 'M1.5 1.5l9 9M10.5 1.5l-9 9');
+  s.append(p);
+  return s;
+};
+export const moinsDeMouvement = matchMedia('(prefers-reduced-motion: reduce)');

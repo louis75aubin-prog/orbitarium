@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Orbitarium, tous les satellites et leur histoire</title>
+<meta name="description" content="Un globe 3D des satellites connus : où ils sont, à quoi ils servent, d'où ils sont partis.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#05070c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Orbitarium">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="images/icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="images/icone-180.png">
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="vendor/three.js">
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<canvas id="globe" tabindex="0" role="application" aria-label="Globe 3D des satellites. Flèches pour tourner, plus et moins pour zoomer."></canvas>
+<div id="etiquette" hidden></div>
+<p id="message" role="status">Chargement des orbites…</p>
+
+<div class="outils">
+  <div class="recherche">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+    <input id="chercher" type="search" placeholder="Nom, numéro ou date (1998-067)" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"
+      role="combobox" aria-label="Chercher un satellite" aria-expanded="false" aria-controls="resultats" aria-autocomplete="list">
+    <ul id="resultats" role="listbox" aria-label="Résultats" hidden></ul>
+  </div>
+</div>
+<div class="pastilles">
+  <button id="heure" type="button" aria-label="Vitesse du temps"><span id="heure-point"></span><span id="heure-texte">En direct</span></button>
+  <p id="approx" hidden>Positions approximatives</p>
+</div>
+
+<main class="feuille" id="feuille" aria-label="Informations">
+  <button class="poignee" id="poignee" type="button" aria-label="Agrandir ou réduire le panneau"></button>
+  <div class="contenu" id="contenu"></div>
+</main>
+
+<nav class="onglets" aria-label="Sections">
+  <button type="button" data-vue="direct"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><ellipse cx="12" cy="12" rx="10.5" ry="4" transform="rotate(-28 12 12)"/></svg>En direct</button>
+  <button type="button" data-vue="bases"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c3 2.6 4 5.7 4 9.5v3H8v-3c0-3.8 1-6.9 4-9.5ZM8 12l-3 4v2.5l3-1.5M16 12l3 4v2.5l-3-1.5M10.5 18.5 12 21.5l1.5-3"/></svg>Bases</button>
+  <button type="button" data-vue="temps"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l3.8 2.2"/></svg>Histoire</button>
+  <button type="button" data-vue="ciel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18a9 9 0 0 1 18 0ZM12 5.5V3M4.9 8.7 3.3 7M19.1 8.7 20.7 7"/></svg>Mon ciel</button>
+</nav>
+<noscript><p class="sans-js">Ce globe a besoin de JavaScript.</p></noscript>
+</body>
+</html>

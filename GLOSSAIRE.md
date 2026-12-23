@@ -1,0 +1,83 @@
+# Glossaire
+
+Chaque mot : une phrase simple, où le voir dans le code, une question piège et sa réponse.
+
+## Les satellites
+
+**Orbite** : le chemin d'un objet qui tombe en permanence autour de la Terre sans la toucher.
+Code : `orbite` dans `web/js/calcul.js`.
+Piège : pourquoi un satellite n'a-t-il pas besoin de moteur pour avancer ? Il n'y a presque pas d'air pour le freiner, il garde donc sa vitesse.
+
+**SGP4** : la formule qui donne la position d'un satellite à partir de ses éléments d'orbite, en tenant compte de l'air et de la forme de la Terre.
+Code : `position` dans `web/js/calcul.js`.
+Piège : est-ce exact au mètre ? Non, à quelques kilomètres près, et l'erreur grandit chaque jour.
+
+**Éléments d'orbite** : sept nombres qui décrivent une orbite à une date donnée.
+Code : `orbite_gp` dans `outils/construire.py`.
+Piège : pourquoi faut-il les retélécharger ? L'air et les moteurs changent les orbites, les vieux nombres deviennent faux.
+
+**Inclinaison** : l'angle entre l'orbite et l'équateur.
+Code : `fiche` dans `outils/construire.py`.
+Piège : un satellite incliné à 51,6° peut-il passer au-dessus du pôle ? Non, il ne monte jamais plus haut que 51,6° de latitude.
+
+**Périgée et apogée** : le point le plus bas et le point le plus haut d'une orbite.
+Code : `ajouterPasse` dans `web/js/globe.js`.
+Piège : où le satellite va-t-il le plus vite ? Au périgée, quand il est le plus près.
+
+**Géostationnaire** : à 35 786 km, un tour dure un jour, donc le satellite semble immobile dans le ciel.
+Code : `typeOrbite` dans `web/js/donnees.js`.
+Piège : peut-on en placer un au-dessus de Paris ? Non, seulement au-dessus de l'équateur.
+
+**Numéro de catalogue** : le numéro unique donné à chaque objet suivi (25544 pour la Station spatiale).
+Code : `chercher` dans `web/js/recherche.js`.
+Piège : pourquoi certains ont-ils six chiffres ? Les numéros à cinq chiffres ont été épuisés en juillet 2026.
+
+## Les données
+
+**Croiser deux sources** : relier les lignes de deux catalogues qui parlent du même objet, ici grâce au numéro.
+Code : `construire` dans `outils/construire.py`.
+Piège : que faire quand elles se contredisent ? Le dire, au lieu de choisir en cachette.
+
+**Rôle inconnu** : aucune source ne dit à quoi sert le satellite.
+Code : `lire_role` dans `outils/roles.py`.
+Piège : pourquoi ne pas deviner d'après le nom ? Une supposition affichée comme un fait serait une invention.
+
+**Cache** : une copie gardée pour ne pas redemander la même chose.
+Code : `telecharger` dans `outils/telecharger.py` et `cacheDabord` dans `web/sw.js`.
+Piège : comment le navigateur sait-il qu'une copie est périmée ? L'adresse du fichier contient sa date de fabrication, elle change à chaque mise à jour.
+
+## L'affichage
+
+**Fil de calcul (worker)** : un deuxième travailleur du navigateur, qui calcule pendant que le premier dessine.
+Code : `calculer` dans `web/js/donnees.js`.
+Piège : que se passerait-il sans lui ? L'écran se figerait un court instant à chaque calcul.
+
+**Shader** : un petit programme exécuté par la carte graphique, pour tous les points en même temps.
+Code : `DIRECT_V` dans `web/js/globe.js`.
+Piège : pourquoi est-ce si rapide ? La carte graphique traite des centaines de points en parallèle, le processeur presque un par un.
+
+**Image clé** : les vraies positions calculées une fois par minute ; le reste est dessiné entre deux.
+Code : `imageCle` dans `web/js/calcul.js`.
+Piège : ne perd-on pas en précision ? Moins de 100 mètres, invisible à cette échelle.
+
+**Courbe d'Hermite** : une courbe qui passe par deux points en respectant la vitesse à chaque bout.
+Code : `place` dans `web/js/globe.js`.
+Piège : pourquoi pas une ligne droite ? Le satellite couperait le virage et avancerait par à-coups.
+
+**Temps sidéral** : l'angle dont la Terre a tourné par rapport aux étoiles.
+Code : `sideral` dans `web/js/globe.js`.
+Piège : la Terre fait-elle un tour en 24 heures ? Par rapport aux étoiles, en 23 h 56 min.
+
+**Équation de Kepler** : la formule qui dit où en est un objet sur son ellipse à un moment donné.
+Code : `placePasse` dans `web/js/globe.js`.
+Piège : pourquoi la résoudre par essais successifs ? On ne sait pas isoler l'inconnue, alors on s'en approche en six étapes.
+
+## Le ciel
+
+**Passage visible** : un satellite à plus de 10° de hauteur, la nuit chez toi, et encore éclairé par le Soleil.
+Code : `passages` dans `web/js/calcul.js`.
+Piège : pourquoi presque jamais à minuit en hiver ? La Terre cache alors le Soleil aux satellites bas.
+
+**Azimut et hauteur** : la direction à regarder (nord, est...) et l'angle au-dessus de l'horizon.
+Code : `regard` dans `web/js/calcul.js`.
+Piège : que veut dire une hauteur de 90° ? Juste au-dessus de ta tête.

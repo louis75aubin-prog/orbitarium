@@ -1,0 +1,46 @@
+# Refait les données deux fois par jour et publie le site sur GitHub Pages. Gratuit pour un dépôt public.
+# À activer une fois : Settings > Pages > Source : « GitHub Actions ».
+name: Mettre à jour et publier
+on:
+  schedule:
+    - cron: "23 5,17 * * *"
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: publication
+  cancel-in-progress: false
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.publication.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # La copie des catalogues est gardée d'une fois sur l'autre : CelesTrak n'est jamais interrogé pour rien.
+      - uses: actions/cache@v6
+        with:
+          path: donnees/brut
+          key: catalogues-${{ github.run_id }}
+          restore-keys: catalogues-
+      - run: python3 -m outils.telecharger
+      - run: python3 -m outils.construire
+      - run: python3 -m unittest
+      - run: node --test tests/calcul.test.mjs
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: web
+      - id: publication
+        uses: actions/deploy-pages@v5
