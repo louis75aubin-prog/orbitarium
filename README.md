@@ -2,6 +2,8 @@
 
 Un globe 3D des satellites connus et de leur histoire, fait pour le téléphone. Gratuit, sans compte, sans publicité.
 
+**En ligne : https://louis75aubin-prog.github.io/orbitarium/**
+
 ## Ce qu'on peut faire
 
 | Onglet | Contenu |
@@ -71,6 +73,6 @@ Le site lit uniquement ses propres fichiers : les visiteurs ne contactent jamais
 - **Position de l'utilisateur** : gardée dans le navigateur, jamais envoyée. Une règle de sécurité de la page (`connect-src 'self'`) empêche tout envoi vers un autre site.
 - **Géolocalisation** : les navigateurs ne l'autorisent que sur une adresse en `https` ou sur `localhost`.
 
-## Mettre en ligne
+## Mise en ligne
 
-`.github/workflows/mettre-a-jour.yml` refait les données deux fois par jour et publie sur GitHub Pages, gratuit pour un dépôt public. Il n'a pas encore été essayé en vrai : le projet n'est pas publié.
+`.github/workflows/mettre-a-jour.yml` refait les données deux fois par jour et publie sur GitHub Pages, gratuit pour un dépôt public. Il publie aussi à chaque modification envoyée sur `main`. GitHub coupe ces tâches automatiques après 60 jours sans activité dans le dépôt : il suffit alors de les réactiver dans l'onglet Actions.
