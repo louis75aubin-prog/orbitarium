@@ -9,7 +9,7 @@ export function vueBases(app) {
     h('h1', {}, `${ordre.length} bases de lancement`),
     h('p', { class: 'sous' }, 'Touche un losange sur le globe, ou choisis dans la liste.'),
     h('h2', {}, 'Du plus grand au plus petit nombre de tirs'),
-    h('div', { class: 'groupe' }, ordre.map(([b, k]) => h('button', { type: 'button', class: 'ligne', onclick: () => app.ouvrirBase(k) },
+    h('div', { class: 'groupe' }, ordre.map(([b, k]) => h('button', { type: 'button', class: 'ligne va', onclick: () => app.ouvrirBase(k) },
       h('span', { class: 'nom' }, b.nom, h('small', {}, b.mer ? 'En mer ou dans les airs' : b.pays)),
       h('span', { class: 'droite' }, pluriel(b.tirs, 'tir'), h('small', {}, `${nombre(b.en_orbite)} en orbite`))))),
     h('p', { class: 'note' }, 'Seuls les tirs orbitaux ou vers l’espace lointain comptent, réussis ou non. Les tirs suborbitaux n’y sont pas. « En orbite » compte les satellites, allumés ou éteints, sans les débris.'));
@@ -38,7 +38,7 @@ export async function vueBase(app, k, fermer) {
   const detail = (i) => {
     const s = groupes.get(i) ?? [];
     if (!s.length) return h('p', { class: 'ligne sous' }, t.res[i] === 2 ? 'Aucun satellite n’a atteint l’orbite.' : 'Aucun satellite catalogué pour ce tir.');
-    return h('div', {}, s.slice(0, 60).map((x) => h('button', { type: 'button', class: 'ligne', onclick: () => app.ouvrirSat(hs.id[x]) }, h('span', { class: `point r${hs.role[x]}` }), h('span', { class: 'nom' }, hs.nom[x]), h('span', { class: 'val' }, hs.fin[x] < 0 ? 'en orbite' : 'plus en orbite'))),
+    return h('div', {}, s.slice(0, 60).map((x) => h('button', { type: 'button', class: 'ligne va', onclick: () => app.ouvrirSat(hs.id[x]) }, h('span', { class: `point r${hs.role[x]}` }), h('span', { class: 'nom' }, hs.nom[x]), h('span', { class: 'val' }, hs.fin[x] < 0 ? 'en orbite' : 'plus en orbite'))),
       s.length > 60 && h('p', { class: 'ligne sous' }, `et ${s.length - 60} autres`));
   };
   const suite = () => {

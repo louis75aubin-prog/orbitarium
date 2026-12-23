@@ -236,6 +236,7 @@ async function demarrer() {
   const debout = matchMedia('(orientation: portrait)'); let sens = debout.matches;
   addEventListener('resize', () => { if (sens !== debout.matches) { sens = debout.matches; globe.lacher(); globe.oeil.dist = globe.distancePour(1.12); globe.redessiner(); } }); // téléphone tourné : le globe est recadré
 
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => app.redessinerVue(true)); // les dessins du panneau reprennent les couleurs du nouveau mode
   for (const b of document.querySelectorAll('.onglets button')) b.addEventListener('click', () => app.allerVue(b.dataset.vue));
   $('heure').addEventListener('click', () => { horloge.regler({ 1: 60, 60: 300, 300: 1 }[horloge.vitesse]); ecrireHeure(); globe.redessiner(); });
   brancherRecherche((id) => app.ouvrirSat(id));

@@ -134,12 +134,13 @@ function barres() {
   if (!L) return;
   if (c.width !== Math.round(L * r)) { c.width = Math.round(L * r); c.height = Math.round(H * r); }
   const g = c.getContext('2d'), max = Math.max(...annees.map((a) => a?.[0] ?? 0)), courant = dateDuJour(frise.jour).getUTCFullYear() - 1957;
+  const s = getComputedStyle(c), teinte = (nom) => s.getPropertyValue(`--barre${nom}`), [ici, avant, apres, rate, rateApres] = ['-ici', '', '-suite', '-ratee', '-ratee-suite'].map(teinte);
   g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, L, H);
   annees.forEach((a, k) => {
     if (!a) return;
     const x0 = Math.max(0, versJour(Date.UTC(1957 + k, 0, 1))) / frise.fin * L, x1 = Math.min(frise.fin, versJour(Date.UTC(1958 + k, 0, 1))) / frise.fin * L;
     const e = Math.max(1, x1 - x0 - 1.2), hb = (a[0] - a[1]) / max * (H - 6), hr = a[1] / max * (H - 6);
-    g.fillStyle = k === courant ? '#fff' : k < courant ? '#5c9fe8' : '#4a4a52'; g.fillRect(x0, H - hb, e, hb);
-    g.fillStyle = k <= courant ? '#ff6961' : '#6d4a4a'; g.fillRect(x0, H - hb - hr, e, hr);
+    g.fillStyle = k === courant ? ici : k < courant ? avant : apres; g.fillRect(x0, H - hb, e, hb);
+    g.fillStyle = k <= courant ? rate : rateApres; g.fillRect(x0, H - hb - hr, e, hr);
   });
 }

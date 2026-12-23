@@ -1,5 +1,5 @@
 // Le panneau du bas, à trois hauteurs. Sur grand écran, c'est une colonne fixe à gauche ; téléphone couché, à droite.
-import { h, croix } from './outils.js';
+import { h, croix, chevron } from './outils.js';
 
 const feuille = document.getElementById('feuille'), contenu = document.getElementById('contenu'), poignee = document.getElementById('poignee');
 const large = matchMedia('(min-width: 900px)');
@@ -10,7 +10,7 @@ let niveau = 'bas', prevenir = () => {};
 const dessous = () => document.querySelector('.onglets').offsetHeight;
 function hauteurs() {
   const libre = innerHeight - dessous();
-  return { bas: Math.min(168, libre * 0.36), milieu: Math.round(libre * 0.5), haut: Math.max(200, libre - document.querySelector('.outils').getBoundingClientRect().top - 58) };
+  return { bas: Math.min(168, libre * 0.36), milieu: Math.round(libre * 0.5), haut: Math.max(200, libre - document.querySelector('.outils').getBoundingClientRect().top - 52) };
 }
 function appliquer(px) {
   feuille.style.setProperty('--haut', `${px}px`);
@@ -32,7 +32,10 @@ export function remplir(noeud, garderDefilement) {
   contenu.replaceChildren(noeud);
   contenu.scrollTop = garderDefilement ? y : 0;
 }
-export const entete = (titre, sous, fermer, etiquette = 'Fermer') => h('div', { class: 'titre-ligne' }, h('div', {}, titre, sous), fermer && h('button', { type: 'button', class: 'fermer', 'aria-label': etiquette, onclick: fermer }, croix()));
+// Une croix à droite ferme la fiche ; un chevron à gauche (« retour ») revient à l'écran d'avant.
+export const entete = (titre, sous, fermer, retour) => h('div', { class: 'titre-ligne' },
+  retour && h('button', { type: 'button', class: 'fermer retour', 'aria-label': retour, onclick: fermer }, chevron()), h('div', {}, titre, sous),
+  fermer && !retour && h('button', { type: 'button', class: 'fermer', 'aria-label': 'Fermer', onclick: fermer }, croix()));
 
 // Tirer la poignée, ou le contenu quand le panneau est en bas.
 let prise = null;

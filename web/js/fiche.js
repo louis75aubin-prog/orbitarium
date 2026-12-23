@@ -55,7 +55,7 @@ export async function vueFiche(app, id, fermer) {
     h('dl', { class: 'groupe faits' }, faits.map(([n, v]) => h('div', {}, h('dt', {}, n), h('dd', {}, v)))),
     manque.length > 0 && h('p', { class: 'note' }, `Absent des deux sources : ${manque.join(', ')}.`),
     l.date && [h('h2', {}, 'Lancement'), h('div', { class: 'groupe' },
-      base && h('button', { type: 'button', class: 'ligne', onclick: () => app.ouvrirBase(l.base) }, h('span', { class: 'nom' }, base.nom, h('small', {}, l.site ?? base.pays)), h('span', { class: 'val' }, 'Voir la base')),
+      base && h('button', { type: 'button', class: 'ligne va', onclick: () => app.ouvrirBase(l.base) }, h('span', { class: 'nom' }, base.nom, h('small', {}, l.site ?? base.pays)), h('span', { class: 'val' }, 'Voir la base')),
       h('dl', { class: 'faits' }, [['Date', l.date], ['Fusée', l.fusee && l.fusee + (l.vol ? ` (vol ${l.vol})` : '')], ['Pas de tir', l.pas], ['Depuis', l.avion_bateau], ['Organisé par', l.agence], ['Résultat', RESULTAT[l.resultat]], ['Site', l.site_doute && 'incertain'], ['Code', l.code]].filter(([, v]) => v).map(([n, v]) => h('div', {}, h('dt', {}, n), h('dd', {}, v)))))],
     f.desaccords?.length > 0 && [h('h2', {}, 'Les sources ne sont pas d’accord'), h('ul', { class: 'sources' }, f.desaccords.map((t) => h('li', {}, t)))],
     h('h2', {}, 'Sources'),

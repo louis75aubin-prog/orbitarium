@@ -43,7 +43,7 @@ export function vueCiel(app) {
     h('h2', {}, 'Les plus hauts maintenant'), h('div', { class: 'groupe', id: 'c-hauts' }),
     h('h2', {}, 'Prochains passages visibles'), h('div', { id: 'c-passages' }, h('p', { class: 'note' }, 'Calcul des passages…')),
     h('h2', {}, 'Ton lieu'), h('p', { class: 'note' }, 'Il est gardé seulement dans ce navigateur, sur cet appareil. Le site n’a pas de serveur qui pourrait le recevoir.'),
-    h('div', { class: 'boutons' }, h('button', { type: 'button', class: 'bouton', onclick: () => fixer(app, null) }, 'Effacer mon lieu')));
+    h('div', { class: 'boutons' }, h('button', { type: 'button', class: 'bouton danger', onclick: () => fixer(app, null) }, 'Effacer mon lieu')));
   setTimeout(() => { rafraichirCiel(app); listerPassages(app); }, 0);
   return vue;
 }
@@ -61,7 +61,7 @@ export async function rafraichirCiel(app) {
     const nuit = soleil < -6 ? `Il fait nuit : ${nombre(hauts.filter((s) => s[4]).length)} sont encore au soleil.` : soleil < 0 ? 'Le Soleil vient de se coucher ou va se lever.' : 'Il fait jour : on ne les voit pas à l’œil nu.';
     document.getElementById('c-sous').textContent = `${app.lieu.main ? 'Lieu choisi' : 'Ta position'} : ${coord(app.lieu.lat, app.lieu.lon)}. On compte ceux à plus de 10° de l’horizon. ${nuit}`;
     const d = app.actifs;
-    document.getElementById('c-hauts').replaceChildren(...hauts.slice(0, 6).map(([k, haut, az, dist]) => h('button', { type: 'button', class: 'ligne', onclick: () => app.ouvrirSat(d.id[k]) }, h('span', { class: `point r${d.role[k]}` }), h('span', { class: 'nom' }, d.nom[k], h('small', {}, `${direction(az)}, à ${nombre(dist)} km`)), h('span', { class: 'val' }, `${nombre(haut)}°`))));
+    document.getElementById('c-hauts').replaceChildren(...hauts.slice(0, 6).map(([k, haut, az, dist]) => h('button', { type: 'button', class: 'ligne va', onclick: () => app.ouvrirSat(d.id[k]) }, h('span', { class: `point r${d.role[k]}` }), h('span', { class: 'nom' }, d.nom[k], h('small', {}, `${direction(az)}, à ${nombre(dist)} km`)), h('span', { class: 'val' }, `${nombre(haut)}°`))));
     dessinerDome(app);
   } finally { occupe = false; }
 }
@@ -76,7 +76,7 @@ function dessinerDome(app) {
   g.fillStyle = '#0b1220'; g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill();
   g.strokeStyle = '#3d4b63'; g.lineWidth = 1;
   for (const haut of [0, 30, 60]) { g.beginPath(); g.arc(0, 0, (90 - haut) / 90 * R, 0, 7); g.stroke(); }
-  g.font = '600 13px -apple-system, sans-serif'; g.fillStyle = '#c9c9d1'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '600 13px -apple-system, sans-serif'; g.fillStyle = s.getPropertyValue('--texte-2'); g.textAlign = 'center'; g.textBaseline = 'middle';
   for (const [n, x, y] of [['N', 0, -1], ['S', 0, 1], ['E', -1, 0], ['O', 1, 0]]) g.fillText(n, x * (R + 11), y * (R + 11));
   g.font = '11px -apple-system, sans-serif'; g.fillStyle = '#97a3b8'; g.fillText('30°', 0, R * 2 / 3 - 8); g.fillText('60°', 0, R / 3 - 8);
   const teintes = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => s.getPropertyValue(`--r${k}`));
@@ -92,7 +92,7 @@ function sousClic(e) {
 
 const duree = (p) => { const s = Math.round((p.fin.t - p.debut.t) / 1000); return s < 90 ? `${s} s` : `${Math.round(s / 60)} min`; };
 const phrase = (p) => { const etage = brillants?.type[brillants.id.indexOf(p.id)] === 1; return `${etage ? 'Étage de fusée. ' : ''}${duree(p)}, monte à ${nombre(p.haut.haut)}° ${direction(p.haut.az)}. Apparaît ${direction(p.debut.az)}, disparaît ${direction(p.fin.az)}.`; };
-const ligne = (app, p, nom) => h('button', { type: 'button', class: 'ligne', onclick: () => app.ouvrirSat(p.id) }, h('span', { class: 'nom' }, nom, h('small', {}, phrase(p))), h('span', { class: 'val' }, heure(p.debut.t)));
+const ligne = (app, p, nom) => h('button', { type: 'button', class: 'ligne va', onclick: () => app.ouvrirSat(p.id) }, h('span', { class: 'nom' }, nom, h('small', {}, phrase(p))), h('span', { class: 'val' }, heure(p.debut.t)));
 function parJour(liste, faire) {
   const jours = new Map();
   for (const p of liste) { const j = jourRelatif(p.debut.t); if (!jours.has(j)) jours.set(j, []); jours.get(j).push(p); }

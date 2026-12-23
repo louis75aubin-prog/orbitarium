@@ -32,12 +32,14 @@ const ROSE = ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ouest', 'ouest',
 export const direction = (az) => { const d = ROSE[Math.round(az / 45) % 8]; return d === 'est' || d === 'ouest' ? `à l’${d}` : `au ${d}`; };
 export const sansAccent = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 export const coord = (lat, lon) => `${nombre(Math.abs(lat), 1)}°\u00a0${lat >= 0 ? 'N' : 'S'}, ${nombre(Math.abs(lon), 1)}°\u00a0${lon >= 0 ? 'E' : 'O'}`;
-export const croix = () => {
+const symbole = (trace) => {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   s.setAttribute('viewBox', '0 0 12 12');
   const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  p.setAttribute('d', 'M1.5 1.5l9 9M10.5 1.5l-9 9');
+  p.setAttribute('d', trace);
   s.append(p);
   return s;
 };
+export const croix = () => symbole('M1.5 1.5l9 9M10.5 1.5l-9 9');
+export const chevron = () => symbole('M7.5 1.5 3 6l4.5 4.5');
 export const moinsDeMouvement = matchMedia('(prefers-reduced-motion: reduce)');
