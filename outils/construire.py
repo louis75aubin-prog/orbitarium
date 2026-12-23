@@ -134,10 +134,10 @@ def resultat(code):
     return "reussi" if code[1:2] == "S" else "rate"
 
 
-def orbite_gp(ligne):
+def orbite_gp(ligne, chiffres=9):
     """Les huit nombres dont SGP4 a besoin, et la date à laquelle ils sont justes."""
     epoque = datetime.fromisoformat(ligne["EPOCH"][:26]).replace(tzinfo=timezone.utc)
-    return [round((epoque - EPOQUE).total_seconds() / 86400, 9), nombre(ligne["MEAN_MOTION"], 8),
+    return [round((epoque - EPOQUE).total_seconds() / 86400, chiffres), nombre(ligne["MEAN_MOTION"], 8),
             nombre(ligne["ECCENTRICITY"], 8), nombre(ligne["INCLINATION"], 4), nombre(ligne["RA_OF_ASC_NODE"], 4),
             nombre(ligne["ARG_OF_PERICENTER"], 4), nombre(ligne["MEAN_ANOMALY"], 4), float(ligne["BSTAR"] or 0)]
 
@@ -374,6 +374,10 @@ def construire(sortie=SORTIE):
         base.update(tirs=len(tirs), rates=sum(resultat(t["Launch_Code"]) == "rate" for t in tirs), premier=min(jours, default=None),
                     dernier=max(jours, default=None), **{k: par_base[i][k] for k in ("satellites", "en_orbite", "actifs", "debris")})
     ecrire(sortie / "bases.json", bases)
+
+    croisements = RACINE / "donnees" / "croisements.json"  # fabriqué par outils/rapprochements.py, une fois par jour
+    if croisements.exists():
+        shutil.copy(croisements, sortie / croisements.name)
 
     journal = json.loads((BRUT / "journal.json").read_text()) if (BRUT / "journal.json").exists() else {}
     pris = {nom: journal.get(nom, (BRUT / nom).stat().st_mtime) for nom in

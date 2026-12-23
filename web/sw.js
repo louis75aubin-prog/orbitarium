@@ -1,6 +1,6 @@
 // Cache du site : il s'ouvre même sans connexion, avec les dernières orbites reçues.
 const COQUE = 'orbitarium-coque-1', DONNEES = 'orbitarium-donnees-1';
-const FICHIERS = ['./', 'style.css', 'manifest.webmanifest', 'js/main.js', 'js/globe.js', 'js/donnees.js', 'js/outils.js', 'js/horloge.js', 'js/feuille.js', 'js/direct.js', 'js/fiche.js', 'js/recherche.js', 'js/bases.js', 'js/temps.js', 'js/ciel.js', 'js/rappel.js', 'js/calcul.js',
+const FICHIERS = ['./', 'style.css', 'manifest.webmanifest', 'js/main.js', 'js/globe.js', 'js/donnees.js', 'js/outils.js', 'js/horloge.js', 'js/feuille.js', 'js/direct.js', 'js/fiche.js', 'js/recherche.js', 'js/bases.js', 'js/temps.js', 'js/ciel.js', 'js/croisements.js', 'js/rappel.js', 'js/calcul.js',
   'vendor/three.js', 'vendor/satellite.js', 'images/terre-jour-petit.webp', 'images/terre-jour.webp', 'images/terre-nuit.webp', 'images/icone.svg'];
 
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(COQUE).then((c) => c.addAll(FICHIERS)).then(() => self.skipWaiting())); });

@@ -9,12 +9,13 @@ import { brancherRecherche } from './recherche.js';
 import { vueBases, vueBase } from './bases.js';
 import { frise, vueTemps, montrerPasse, jouer, aller, avancer, preparerFrise } from './temps.js';
 import { vueCiel, vuePassagesDe, rafraichirCiel, choisirIci, lieuGarde } from './ciel.js';
+import { vueCroisements, vueCroisement, preparerCroisement, avancerScene, rafraichirCroisements } from './croisements.js';
 import { h, nombre } from './outils.js';
 
 const $ = (id) => document.getElementById(id);
 const dire = (texte) => { $('message').textContent = texte; };
 const FIGE = Date.UTC(2026, 2, 20, 12); // heure fixe utilisée pour l'orientation du globe dans la frise
-const app = { vue: 'direct', selection: null, base: -1, actifs: null, autres: null, bases: [], lieu: lieuGarde(), visiblesActifs: 0, visiblesAutres: 0, choixLieu: false };
+const app = { vue: 'direct', selection: null, croisement: null, base: -1, actifs: null, autres: null, bases: [], lieu: lieuGarde(), visiblesActifs: 0, visiblesAutres: 0, choixLieu: false };
 
 // --- couches en direct : une position clé par minute, calculée d'avance par le fil de calcul ---
 async function cle(c, ms) {
@@ -58,7 +59,7 @@ app.filtrer = () => {
     app[nom === 'actifs' ? 'visiblesActifs' : 'visiblesAutres'] = n;
     if (s?.couche === nom) c.vis.array[s.k] = 1; // le satellite choisi reste toujours visible
     c.vis.needsUpdate = true;
-    c.dessin.visible = app.vue !== 'temps' && (oui || s?.couche === nom);
+    c.dessin.visible = app.vue !== 'temps' && !app.croisement && (oui || s?.couche === nom);
   }
   g.redessiner();
   if ((filtres.autres || base) && !app.autres) chargerAutres().then(() => { app.filtrer(); app.redessinerVue(true); }).catch(() => dire('Les satellites éteints n’ont pas pu être chargés.'));
@@ -78,6 +79,8 @@ app.redessinerVue = async (garder) => {
   try {
     if (s?.passages) n = await vuePassagesDe(app, s.id, s.nom, () => { s.passages = false; app.redessinerVue(); });
     else if (s) n = await vueFiche(app, s.id, fermerSat);
+    else if (app.croisement) n = vueCroisement(app, fermerCroisement);
+    else if (app.vue === 'croisements') n = await vueCroisements(app);
     else if (app.vue === 'direct') n = vueDirect(app);
     else if (app.vue === 'bases') n = app.base >= 0 ? await vueBase(app, app.base, fermerBase) : vueBases(app);
     else if (app.vue === 'temps') n = await vueTemps(app);
@@ -100,13 +103,39 @@ function lacherSat() {
   app.globe.u.attenue.value = 1;
   $('etiquette').hidden = true;
 }
-function fermerSat() { lacherSat(); app.filtrer(); adresse(); app.redessinerVue(); }
+// --- scène d'un passage rapproché : le globe laisse la place à deux satellites ---
+app.ouvrirCroisement = async (p, auPlusPres) => {
+  let c;
+  try { c = await preparerCroisement(p); } catch (e) { console.error(e); return dire('La scène n’a pas pu être préparée.'); }
+  if (app.vue !== 'croisements') return;
+  if (auPlusPres) { c.film = null; c.s = 0; }
+  app.croisement = c;
+  app.globe.croiser(c);
+  $('heure').hidden = true; $('instant').hidden = false;
+  poser('milieu'); // même s'il était tout en haut : sinon le panneau cacherait la scène
+  app.filtrer();
+  await app.redessinerVue();
+};
+function quitterScene() {
+  if (!app.croisement) return;
+  app.croisement = null;
+  app.globe.croiser(null);
+  $('heure').hidden = false; $('instant').hidden = $('etiquette').hidden = $('etiquette-b').hidden = true;
+}
+function fermerCroisement() { quitterScene(); app.filtrer(); app.redessinerVue(); }
+function fermerSat() {
+  const p = app.depuis; // la fiche a été ouverte depuis une scène : on y revient
+  lacherSat(); app.filtrer(); adresse();
+  if (p) app.ouvrirCroisement(p, true); else app.redessinerVue();
+}
 function marquerBase(k) { const c = app.globe.bases.geo.attributes.choisi; c.array.fill(0); if (k >= 0) c.array[k] = 1; c.needsUpdate = true; }
 function fermerBase() { app.base = filtres.base = -1; marquerBase(-1); app.filtrer(); adresse(); app.redessinerVue(); }
 
 async function changerVue(nom) {
   const avant = app.vue;
+  app.depuis = null;
   if (app.selection || app.sansPosition) lacherSat();
+  quitterScene();
   if (app.base >= 0) { app.base = filtres.base = -1; marquerBase(-1); }
   app.vue = nom; if (app.choixLieu) choisirLieu(false); dire('');
   for (const b of document.querySelectorAll('.onglets button')) { if (b.dataset.vue === nom) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
@@ -135,8 +164,10 @@ app.ouvrirBase = async (k) => {
   await app.redessinerVue();
 };
 
-app.ouvrirSat = async (id) => {
+app.ouvrirSat = async (id, depuis = null) => {
   const g = app.globe;
+  quitterScene();
+  app.depuis = depuis;
   auMoins('milieu');
   if (g.suit) g.lacher(); // on arrête de suivre l'ancien satellite, sans couper un vol vers une base
   g.tracer(null); app.selection = app.sansPosition = null;
@@ -186,6 +217,17 @@ function etiqueter(r) {
   e.hidden = !visible;
   if (visible) e.style.transform = `translate(${Math.round(Math.min(r.x + 17, innerWidth - e.offsetWidth - 8))}px, ${Math.round(r.y - 13)}px)`;
 }
+// Les noms des deux satellites d'une scène : le plus haut au point de croisement a son nom au-dessus, l'autre en dessous.
+function etiqueterDuo([a, b]) {
+  const c = app.croisement;
+  if (c.s === 0 || c.aDessus === undefined) c.aDessus = a.y <= b.y;
+  [[a, $('etiquette'), c.aDessus, 0], [b, $('etiquette-b'), !c.aDessus, 1]].forEach(([r, e, dessus, k]) => {
+    e.hidden = !r.devant;
+    if (e.textContent !== c.noms[k]) e.textContent = c.noms[k];
+    const x = Math.max(8, Math.min(innerWidth - e.offsetWidth - 8, r.x - e.offsetWidth / 2)), y = dessus ? r.y - 16 - e.offsetHeight : r.y + 16;
+    e.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+  });
+}
 function ecrireHeure() {
   const v = horloge.vitesse, d = new Date(horloge.maintenant());
   $('heure').classList.toggle('accelere', v > 1);
@@ -200,15 +242,16 @@ function image(t) {
   if (app.mesure) { pauses.push([t, t - avantImage]); while (t - pauses[0][0] > 5000) pauses.shift(); }
   avantImage = t;
   if (!passe) for (const c of Object.values(app.globe.couches)) if (c.dessin.visible) entretenir(c, ms);
-  const anime = passe ? avancer(app, dt) : horloge.vitesse > 1;
-  const t0 = performance.now(), r = app.globe.dessiner(passe ? FIGE : ms, anime, app.selection);
+  const scene = app.croisement && avancerScene(app, dt), anime = passe ? avancer(app, dt) : scene ? app.croisement.film !== null : horloge.vitesse > 1;
+  const t0 = performance.now(), r = app.globe.dessiner(passe ? FIGE : scene || ms, anime, app.selection);
   tours++; travail = Math.max(travail * 0.98, performance.now() - t0);
-  if (r) etiqueter(r.repere);
+  if (r?.duo && app.croisement) { etiqueterDuo(r.duo); $('instant').textContent = new Date(scene).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' }); } else if (r) etiqueter(r.repere);
   if (t - seconde > (horloge.vitesse > 1 ? 300 : 1000)) {
     seconde = t;
     if (!passe) ecrireHeure();
     if (app.selection?.couche && !app.selection.passages) rafraichir(app.selection.id);
     else if (app.vue === 'ciel' && !app.selection) rafraichirCiel(app);
+    else if (app.vue === 'croisements' && !app.selection) rafraichirCroisements(app);
     if (app.mesure) app.mesure.textContent = `${app.globe.mesure.ips} images/s (écran ${nombre(tours / (t - debutTours) * 1000)}) · ${nombre(app.globe.mesure.points)} points · dessin ${nombre(travail, 1)} ms · calcul ${nombre(app.dureeCalcul ?? 0, 1)} ms · pause ${nombre(Math.max(...pauses.map((p) => p[1])))} ms · finesse ${app.globe.mesure.ratio}. ${app.ouverture}`;
     tours = 0; debutTours = t;
   }
@@ -242,6 +285,7 @@ async function demarrer() {
   brancherRecherche((id) => app.ouvrirSat(id));
   globe.surPrise(() => app.majSuivre());
   globe.surTap((x, y, rayon) => {
+    if (app.croisement) return;
     if (app.choixLieu) { const l = globe.sousDoigt(x, y); if (l) { choisirLieu(false); dire(''); choisirIci(app, l); auMoins('milieu'); } return; }
     const r = globe.toucher(x, y, rayon);
     if (!r) { if (app.selection || app.sansPosition) fermerSat(); return; }
@@ -250,7 +294,7 @@ async function demarrer() {
   });
 
   const q = new URLSearchParams(location.hash.slice(1));
-  await changerVue(['bases', 'temps', 'ciel'].includes(q.get('vue')) ? q.get('vue') : 'direct');
+  await changerVue(['bases', 'temps', 'croisements', 'ciel'].includes(q.get('vue')) ? q.get('vue') : 'direct');
   globe.oeil.dist = globe.distancePour(1.12); globe.lacher();
   if (app.lieu) { globe.oeil.lat = app.lieu.lat; globe.oeil.lon = app.lieu.lon; } // le globe s'ouvre chez l'utilisateur s'il a déjà choisi son lieu
   ecrireHeure();

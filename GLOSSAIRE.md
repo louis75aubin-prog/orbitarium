@@ -93,3 +93,33 @@ Piège : pourquoi pas une vraie notification du site ? Il faudrait un serveur po
 **Heure UTC** : l'heure commune à toute la planète, sans fuseau ni heure d'été.
 Code : `heureUtc` dans `web/js/rappel.js`.
 Piège : pourquoi le fichier dit 05:41 quand le passage est à 06:41 ? En hiver, la France a une heure d'avance sur UTC. Le calendrier fait la conversion.
+
+## Les croisements
+
+**Passage rapproché** : le moment où deux satellites sont le plus près l'un de l'autre, ici à moins de 1 km.
+Code : `chercher` dans `outils/rapprochements.py`.
+Piège : si la liste annonce 200 m, sont-ils vraiment à 200 m ? On ne sait pas. Les orbites publiques peuvent se tromper de plusieurs kilomètres, donc c'est une estimation.
+
+**Arbre spatial (k-d tree)** : un rangement des points par zones de l'espace, pour trouver les voisins sans regarder tout le monde.
+Code : `voisins` dans `outils/rapprochements.py`.
+Piège : pourquoi ne pas comparer toutes les paires ? Il y en a 144 millions à chaque instant. L'arbre n'en garde que quelques dizaines de milliers.
+
+**Pas de temps** : la durée entre deux instants calculés, ici 30 secondes.
+Code : `_bloc` dans `outils/rapprochements.py`.
+Piège : en 30 secondes, deux satellites face à face se rapprochent de 450 km. Pourquoi ne les rate-t-on pas ? L'arbre cherche assez loin pour attraper tous ceux qui auront le temps de se rejoindre.
+
+**Tri en ligne droite** : pendant quelques secondes, une orbite ressemble à une ligne droite, ce qui permet de deviner la distance minimale avec une seule formule.
+Code : `ligne_droite` dans `outils/rapprochements.py`.
+Piège : est-ce le résultat affiché ? Non, il sert seulement à écarter les paires inutiles. La distance affichée vient de SGP4.
+
+**Méthode de Newton** : deviner, mesurer l'erreur, corriger, recommencer. Trois ou quatre essais suffisent pour trouver l'instant exact.
+Code : `au_plus_pres` dans `outils/rapprochements.py`.
+Piège : comment sait-on qu'on est au plus près ? La vitesse relative est alors à angle droit avec l'écart entre les deux satellites : ils ne se rapprochent plus, et ne s'éloignent pas encore.
+
+**Vol en formation** : des satellites qui restent voisins pendant tout leur tour, comme deux cyclistes côte à côte.
+Code : `ecart_maximal` dans `outils/rapprochements.py`.
+Piège : pourquoi ne pas exclure simplement les paires lentes ? Deux satellites sur des plans presque pareils se croisent lentement aussi, puis s'éloignent. C'est un vrai croisement, on le garde.
+
+**Validation** : comparer son résultat à celui d'une source reconnue, ici SOCRATES, avant de lui faire confiance.
+Code : `comparer` dans `outils/valider.py`.
+Piège : pourquoi deux tests ? Avec les mêmes orbites, un écart viendrait de mon calcul. Avec des orbites de dates différentes, il vient surtout de leur âge.

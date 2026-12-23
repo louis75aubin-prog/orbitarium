@@ -3,3 +3,4 @@ web/donnees/
 __pycache__/
 .DS_Store
 node_modules/
+.venv/

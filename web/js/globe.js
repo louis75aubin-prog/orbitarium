@@ -80,9 +80,12 @@ const ANNEAU_V = `uniform float taille; void main(){ gl_Position=projectionMatri
 // L'orbite est un ruban de 2 pixels de large : les lignes simples de la carte graphique sont trop fines sur un téléphone.
 const LIGNE_V = `attribute vec3 suivant; attribute float cote; uniform vec2 ecran; uniform float large;
 void main(){ mat4 m=projectionMatrix*modelViewMatrix; vec4 a=m*vec4(position,1.), b=m*vec4(suivant,1.);
-  vec2 d=(b.xy/b.w-a.xy/a.w)*ecran; d=length(d)>1e-6?normalize(d):vec2(1.,0.);
+  vec2 d=(b.xy*a.w-a.xy*b.w)*ecran; float l=length(d); d=l>0.?d/l:vec2(1.,0.); // reste juste quand « suivant » est derrière la caméra
   gl_Position=a+vec4(vec2(-d.y,d.x)*cote*large/ecran*a.w,0.,0.); }`;
 const LIGNE_F = `uniform vec3 couleur; void main(){ gl_FragColor=vec4(couleur,.9); }`;
+// Les deux satellites d'un passage rapproché : un rond de couleur cerclé de blanc.
+const ROND_V = `attribute vec3 teinte; uniform float taille; varying vec3 c; void main(){ c=teinte; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_PointSize=taille; }`;
+const ROND_F = `varying vec3 c; void main(){ float d=length(gl_PointCoord-.5); float a=smoothstep(.5,.45,d); if(a<.02) discard; gl_FragColor=vec4(mix(c,vec3(1.),smoothstep(.33,.37,d)),a); }`;
 
 export function creerGlobe(canvas) {
   const rendu = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -120,10 +123,14 @@ export function creerGlobe(canvas) {
     return t;
   };
   const texturer = (nom, t) => { const avant = terre.material.uniforms[nom].value; terre.material.uniforms[nom].value = t; avant?.dispose(); aDessiner = true; };
-  const terrePrete = Promise.all([image('images/terre-jour-petit.webp'), image('images/terre-nuit.webp')]).then(([j, n]) => {
+  const chargerTerre = () => Promise.all([image('images/terre-jour-petit.webp'), image('images/terre-nuit.webp')]).then(([j, n]) => {
     texturer('jour', j); texturer('nuit', n); terre.visible = true;
     image('images/terre-jour.webp').then((t) => texturer('jour', t)).catch(() => {}); // la petite image suffit si la grande échoue
   });
+  const terrePrete = chargerTerre();
+  // Un téléphone à court de mémoire peut couper la carte graphique, et Safari perd alors aussi les images décompressées :
+  // quand elle revient, on relit la Terre, sinon elle reste noire.
+  canvas.addEventListener('webglcontextrestored', () => { terre.visible = false; chargerTerre().catch(() => { terre.visible = aDessiner = true; }); });
 
   const points = (geo, vertexShader, fragmentShader, uniforms, parent, plus = {}) => {
     const p = new T.Points(geo, new T.ShaderMaterial({ uniforms, vertexShader, fragmentShader, transparent: true, depthWrite: false, ...plus }));
@@ -184,24 +191,88 @@ export function creerGlobe(canvas) {
   let lieuVu = null;
   anneau.visible = lieu.visible = false;
   anneau.renderOrder = 3;
-  const ligne = new T.Mesh(new T.BufferGeometry(), new T.ShaderMaterial({ uniforms: { couleur: { value: new T.Vector3(1, 1, 1) }, ecran: { value: { x: 1, y: 1 } }, large: { value: 2 } }, vertexShader: LIGNE_V, fragmentShader: LIGNE_F, transparent: true, depthWrite: false, side: 2 })); // side 2 : visible des deux côtés
-  ligne.frustumCulled = false; ligne.visible = false;
-  etoiles.add(ligne);
+  const ecran = { value: { x: 1, y: 1 } };
+  const ruban = (parent, large, plus) => { // side 2 : visible des deux côtés
+    const m = new T.Mesh(new T.BufferGeometry(), new T.ShaderMaterial({ uniforms: { couleur: { value: new T.Vector3(1, 1, 1) }, ecran, large: { value: large } }, vertexShader: LIGNE_V, fragmentShader: LIGNE_F, transparent: true, depthWrite: false, side: 2, ...plus }));
+    m.frustumCulled = false; m.visible = false;
+    parent.add(m);
+    return m;
+  };
+  const ligne = ruban(etoiles, 2);
   function tracer(t, role) {
     ligne.visible = !!t;
     aDessiner = true;
     if (!t) return;
+    tisser(ligne, t);
+    ligne.material.uniforms.couleur.value.set(...COULEURS[role]);
+  }
+  // Fabrique le ruban qui passe par les points t. « saut » : distance minimale pour viser le point suivant, quand les points sont très serrés.
+  function tisser(ligne, t, saut = 0) {
     const N = t.length / 3, pos = new Float32Array(N * 6), suiv = new Float32Array(N * 6), cote = new Float32Array(N * 2), index = [];
+    const loin = (k, j) => Math.hypot(t[j * 3] - t[k * 3], t[j * 3 + 1] - t[k * 3 + 1], t[j * 3 + 2] - t[k * 3 + 2]) >= saut;
     for (let k = 0; k < N; k++) {
-      const p = t.subarray(k * 3, k * 3 + 3), q = k < N - 1 ? t.subarray(k * 3 + 3, k * 3 + 6) : p.map((x, i) => 2 * x - t[k * 3 - 3 + i]);
+      let j = k + 1;
+      while (j < N - 1 && !loin(k, j)) j++;
+      const p = t.subarray(k * 3, k * 3 + 3), q = k < N - 1 ? t.subarray(j * 3, j * 3 + 3) : p.map((x, i) => 2 * x - t[k * 3 - 3 + i]);
       pos.set(p, k * 6); pos.set(p, k * 6 + 3); suiv.set(q, k * 6); suiv.set(q, k * 6 + 3); cote.set([1, -1], k * 2);
       if (k < N - 1) index.push(2 * k, 2 * k + 1, 2 * k + 2, 2 * k + 1, 2 * k + 3, 2 * k + 2);
+    }
+    const avant = ligne.geometry.attributes;
+    if (avant.position?.count === N * 2) { // même nombre de points : on réutilise la mémoire de la carte graphique
+      avant.position.array.set(pos); avant.suivant.array.set(suiv); avant.position.needsUpdate = avant.suivant.needsUpdate = true;
+      return;
     }
     ligne.geometry.dispose();
     const g = ligne.geometry = new T.BufferGeometry();
     g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('suivant', new T.BufferAttribute(suiv, 3)); g.setAttribute('cote', new T.BufferAttribute(cote, 1));
     g.setIndex(index);
-    ligne.material.uniforms.couleur.value.set(...COULEURS[role]);
+  }
+
+  // --- scène d'un passage rapproché, à l'échelle réelle ---
+  // Tout est placé par rapport au point de croisement : à cent mètres près, les nombres de la carte graphique
+  // manqueraient de chiffres si on comptait depuis le centre de la Terre.
+  const scene2 = new T.Group();
+  scene2.visible = false;
+  etoiles.add(scene2);
+  const DUO = [[0.3, 0.64, 1], [1, 0.62, 0.04]]; // les mêmes que .sat-a et .sat-b dans la feuille de style
+  const chemins = DUO.map((c) => { const m = ruban(scene2, 1.5); m.material.uniforms.couleur.value.set(...c); return m; });
+  const trait = ruban(scene2, 1, { depthTest: false });
+  const duo = (() => {
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.BufferAttribute(new Float32Array(6), 3)); g.setAttribute('teinte', new T.BufferAttribute(Float32Array.from(DUO.flat()), 3));
+    return points(g, ROND_V, ROND_F, { taille: { value: 18 } }, scene2, { depthTest: false });
+  })();
+  trait.renderOrder = 4; duo.renderOrder = 5;
+  let croise = null;
+  function croiser(c) {
+    croise = null; scene2.visible = false; aDessiner = true;
+    if (!c) return;
+    const P = [c.a, c.b].map((s) => s.map((x) => x / 6378.137)), m = c.decalage * 3 + (c.t.length - 1) / 2 * 3; // m : la place du milieu dans les tableaux
+    const centre = new T.Vector3(...[0, 1, 2].map((i) => (P[0][m + i] + P[1][m + i]) / 2)), haut = centre.clone().normalize();
+    const local = P.map((s) => s.map((x, i) => x - centre.getComponent(i % 3)));
+    // La caméra regarde de côté : les deux satellites arrivent par la gauche et par la droite.
+    const n = m - 3, relatif = new T.Vector3(...[0, 1, 2].map((i) => (local[1][m + 3 + i] - local[1][n + i]) - (local[0][m + 3 + i] - local[0][n + i])));
+    const cote = haut.clone().cross(relatif).normalize();
+    local.forEach((s, k) => { tisser(chemins[k], Float32Array.from(s), 0.5 / 6378.137); chemins[k].visible = true; });
+    trait.visible = true; scene2.position.copy(centre); scene2.visible = true;
+    croise = { t: c.t, i0: c.decalage, local, centre, haut, cote, mini: c.km / 6378.137, s: 0, tour: 0, el: 32, zoom: 1, a: new T.Vector3(), b: new T.Vector3() };
+  }
+  function placerCroisement(dt) {
+    const c = croise, { t } = c;
+    let k = 0, fin = t.length - 2;
+    while (k < fin) { const m = (k + fin + 1) >> 1; if (t[m] <= c.s) k = m; else fin = m - 1; } // recherche par moitiés de l'intervalle qui contient l'instant
+    const f = Math.max(0, Math.min(1, (c.s - t[k]) / (t[k + 1] - t[k]))), o = (c.i0 + k) * 3;
+    const ici = (s, v) => v.set(...[0, 1, 2].map((i) => s[o + i] + (s[o + 3 + i] - s[o + i]) * f));
+    ici(c.local[0], c.a); ici(c.local[1], c.b);
+    duo.geometry.attributes.position.array.set([...c.a.toArray(), ...c.b.toArray()]); duo.geometry.attributes.position.needsUpdate = true;
+    tisser(trait, Float32Array.from([...c.a.toArray(), ...c.b.toArray()]));
+    const vise = c.a.clone().add(c.b).multiplyScalar(0.5), cadre = Math.max(c.a.distanceTo(c.b), 2.2 * c.mini) * c.zoom, dist = cadre / 2 / Math.tan(demiAngle() * 0.78);
+    const vers = c.cote.clone().applyAxisAngle(c.haut, c.tour * RAD).multiplyScalar(Math.cos(c.el * RAD)).addScaledVector(c.haut, Math.sin(c.el * RAD));
+    const q = etoiles.quaternion, cible = vise.add(c.centre);
+    camera.position.copy(cible).addScaledVector(vers, dist).applyQuaternion(q);
+    camera.up.copy(c.haut).applyQuaternion(q);
+    camera.lookAt(cible.applyQuaternion(q));
+    return cadrer(dt, dist * 0.05, dist + 20);
   }
 
   // --- positions calculées côté processeur, pour le doigt et l'étiquette ---
@@ -252,13 +323,18 @@ export function creerGlobe(canvas) {
     }
     oeil.lat = Math.max(-88, Math.min(88, oeil.lat));
     oeil.lon = ecartLon(oeil.lon, 0);
-    const cible = [-marges.gauche / 2, (Math.min(marges.bas, hauteur * 0.5) - marges.haut) / 2];
-    for (const k of [0, 1]) { const e = cible[k] - decal[k]; if (Math.abs(e) > 0.5) { decal[k] += e * (moinsDeMouvement.matches ? 1 : 1 - Math.exp(-dt * 10)); vivant = true; } else decal[k] = cible[k]; }
     camera.position.copy(surTerre(oeil.lat, oeil.lon, oeil.dist));
     camera.up.set(0, 1, 0);
     camera.lookAt(0, 0, 0);
-    camera.near = Math.max(0.005, (oeil.dist - 1) * 0.3);
-    camera.far = oeil.dist + 70;
+    return cadrer(dt, Math.max(0.005, (oeil.dist - 1) * 0.3), oeil.dist + 70) || vivant;
+  }
+  // Décale l'image pour que son centre tombe au milieu de la partie que le panneau laisse libre.
+  function cadrer(dt, pres, loin) {
+    let vivant = false;
+    const cible = [-marges.gauche / 2, (Math.min(marges.bas, hauteur * 0.5) - marges.haut) / 2];
+    for (const k of [0, 1]) { const e = cible[k] - decal[k]; if (Math.abs(e) > 0.5) { decal[k] += e * (moinsDeMouvement.matches ? 1 : 1 - Math.exp(-dt * 10)); vivant = true; } else decal[k] = cible[k]; }
+    camera.near = pres;
+    camera.far = loin;
     camera.setViewOffset(largeur, hauteur, decal[0], decal[1], largeur, hauteur);
     camera.updateMatrixWorld();
     return vivant;
@@ -304,10 +380,12 @@ export function creerGlobe(canvas) {
   let geste = null, surTap = () => {}, surPrise = () => {};
   const parPixel = () => Math.max(oeil.dist - 1, 0.04) * 2 * Math.tan(17.5 * RAD) / hauteur / RAD * Math.min(1, 1.6 / Math.sqrt(oeil.dist));
   const zoomer = (f) => {
+    if (croise) { croise.zoom = Math.max(0.4, Math.min(12, croise.zoom * f)); aDessiner = true; return; }
     oeil.dist = Math.max(1.05, Math.min(60, 1 + (oeil.dist - 1) * f));
     if (but) { but.dist = oeil.dist; if (!but.suit) but = null; }
     aDessiner = true;
   };
+  const tournerScene = (dx, dy) => { croise.tour -= dx; croise.el = Math.max(4, Math.min(88, croise.el + dy)); aDessiner = true; };
   const ecart = () => { const [a, b] = [...doigts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
   canvas.addEventListener('pointerdown', (e) => {
     canvas.setPointerCapture(e.pointerId);
@@ -323,6 +401,7 @@ export function creerGlobe(canvas) {
     if (doigts.size === 2) { const n = ecart(); if (geste.pince > 10) zoomer(geste.pince / n); geste.pince = n; return; }
     if (!geste.bouge && Math.hypot(e.clientX - geste.x, e.clientY - geste.y) < 8) return;
     if (!geste.bouge) { geste.bouge = true; but = null; surPrise(); }
+    if (croise) return tournerScene(dx * 0.35, dy * 0.35);
     const f = parPixel(), dLon = -dx * f / Math.max(0.35, Math.cos(oeil.lat * RAD)), dLat = dy * f, t = performance.now();
     oeil.lon += dLon; oeil.lat += dLat;
     geste.traces.push([t, dLon, dLat]);
@@ -344,7 +423,7 @@ export function creerGlobe(canvas) {
   canvas.addEventListener('gesturestart', (e) => e.preventDefault());
   canvas.addEventListener('keydown', (e) => {
     const p = Math.min(15, 6 * (oeil.dist - 1)), pas = { ArrowLeft: [-p, 0], ArrowRight: [p, 0], ArrowUp: [0, p], ArrowDown: [0, -p] }[e.key];
-    if (pas) { but = null; surPrise(); oeil.lon += pas[0]; oeil.lat += pas[1]; } else if (e.key === '+' || e.key === '=') zoomer(0.8); else if (e.key === '-') zoomer(1.25); else return;
+    if (pas && croise) tournerScene(Math.sign(pas[0]) * 6, Math.sign(pas[1]) * 6); else if (pas) { but = null; surPrise(); oeil.lon += pas[0]; oeil.lat += pas[1]; } else if (e.key === '+' || e.key === '=') zoomer(0.8); else if (e.key === '-') zoomer(1.25); else return;
     e.preventDefault(); aDessiner = true;
   });
 
@@ -353,7 +432,9 @@ export function creerGlobe(canvas) {
   const mesure = { ips: 0, points: 0 };
   function dessiner(ms, anime, choisi) {
     const t = performance.now(), dt = Math.min(0.1, (t - dernier) / 1000 || 0.016);
-    const bouge = bougerCamera(dt) || doigts.size > 0;
+    etoiles.rotation.y = -sideral(ms); // la Terre d'abord : la caméra d'une scène dépend de sa rotation
+    etoiles.updateMatrixWorld();
+    const bouge = (croise ? placerCroisement(dt) : bougerCamera(dt)) || doigts.size > 0;
     // Rien ne bouge vite : 20 images par seconde suffisent, la batterie dit merci.
     if (!anime && !bouge && !aDessiner && t - dernier < 48) return false;
     images60.push(t); while (images60.length && t - images60[0] > 1000) images60.shift();
@@ -361,12 +442,10 @@ export function creerGlobe(canvas) {
     // Téléphone trop lent pendant une animation : on dessine un peu moins fin plutôt que de saccader.
     if ((anime || bouge) && document.visibilityState === 'visible') { lentes = t - dernier > 26 && t - dernier < 200 ? lentes + 1 : Math.max(0, lentes - 1); if (lentes > 45 && ratio > 1) { ratio = Math.max(1, ratio - 0.5); lentes = 0; tailler(); } }
     dernier = t; aDessiner = false;
-    etoiles.rotation.y = -sideral(ms);
-    etoiles.updateMatrixWorld();
     if (!u.plein.value) u.soleil.value.copy(soleil(ms));
     u.taille.value = ratio * Math.max(3.1, Math.min(4.4, Math.min(largeur, hauteur) / 190));
     if (bases) bases.dessin.material.uniforms.taille.value = ratio;
-    ligne.material.uniforms.ecran.value = { x: largeur, y: hauteur };
+    ecran.value = { x: largeur, y: hauteur }; duo.material.uniforms.taille.value = 18 * ratio;
     anneau.material.uniforms.taille.value = 26 * ratio; lieu.material.uniforms.taille.value = 18 * ratio;
     for (const c of Object.values(couches)) {
       const [a, b] = c.temps;
@@ -386,7 +465,7 @@ export function creerGlobe(canvas) {
     lieu.visible = !!lieuVu && V.fromBufferAttribute(lieu.geometry.attributes.position, 0).dot(W.copy(camera.position).sub(V)) > 0;
     rendu.render(scene, camera);
     mesure.points = rendu.info.render.points; mesure.ratio = ratio;
-    return { repere };
+    return { repere, duo: croise && [croise.a, croise.b].map((v) => versEcran(v.clone().add(croise.centre).applyMatrix4(etoiles.matrixWorld))) };
   }
 
   // La carte graphique prépare chaque dessin la première fois qu'il apparaît, ce qui fige l'image.
@@ -395,7 +474,8 @@ export function creerGlobe(canvas) {
     await rendu.compileAsync(scene, camera).catch(() => {});
     if (!ligne.geometry.index) tracer(new Float32Array([2, 0, 0, 2, 0.01, 0]), 0);
     ligne.visible = false;
-    const montres = [anneau, lieu, ligne, bases?.dessin, ...Object.values(passe).map((c) => c.dessin)].filter((x) => x && !x.visible);
+    for (const x of [...chemins, trait]) { tisser(x, new Float32Array([2, 0, 0, 2, 0.01, 0])); x.visible = true; }
+    const montres = [anneau, lieu, ligne, scene2, bases?.dessin, ...Object.values(passe).map((c) => c.dessin)].filter((x) => x && !x.visible);
     for (const x of montres) x.visible = true;
     rendu.render(scene, camera);
     for (const x of montres) x.visible = false;
@@ -405,13 +485,14 @@ export function creerGlobe(canvas) {
   addEventListener('resize', tailler);
   tailler();
   return {
-    couches, passe, u, oeil, mesure, terrePrete, ajouterCouche, poserCle, ajouterPasse, ajouterBases, tracer, orbitePasse, dessiner, sousDoigt, toucher, distancePour,
+    couches, passe, u, oeil, mesure, terrePrete, ajouterCouche, poserCle, ajouterPasse, ajouterBases, tracer, orbitePasse, croiser, dessiner, sousDoigt, toucher, distancePour,
     redessiner: () => { aDessiner = true; },
     preparer,
     get bases() { return bases; },
     marges: (m) => { marges = { ...marges, ...m }; aDessiner = true; },
     voler: (lat, lon, dist, suit) => { but = { lat, lon, dist, suit }; oeil.vLat = oeil.vLon = 0; },
     lacher: () => { but = null; },
+    avancerScene: (s) => { if (croise) { croise.s = s; aDessiner = true; } }, // s : secondes avant (moins) ou après (plus) le point le plus proche
     get suit() { return !!but?.suit; },
     surTap: (f) => { surTap = f; }, surPrise: (f) => { surPrise = f; },
     montrerLieu: (l) => { lieuVu = l; if (l) { surTerre(l.lat, l.lon, 1.004).toArray(lieu.geometry.attributes.position.array); lieu.geometry.attributes.position.needsUpdate = true; } aDessiner = true; },

@@ -2,7 +2,7 @@
 // Les valeurs attendues viennent d'un autre programme (la bibliothèque Python sgp4).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { charger, position, parId, imageCle, passages, actions } from '../web/js/calcul.js';
 import { evenement, tropTard } from '../web/js/rappel.js';
 
@@ -64,4 +64,19 @@ test('pas de rappel si le passage commence dans moins de 10 minutes', () => {
   const p = { debut: { t: 1e12 } };
   assert.equal(tropTard(p, 1e12 - 11 * 60000), false);
   assert.equal(tropTard(p, 1e12 - 9 * 60000), true);
+});
+
+// Deux orbites bien réelles qui se croisent : la scène doit retrouver l'instant et la distance annoncés par Python.
+test('la scène d’un croisement retombe sur la distance calculée par Python', { skip: !existsSync(new URL('../web/donnees/croisements.json', import.meta.url)) }, () => {
+  const d = JSON.parse(readFileSync(new URL('../web/donnees/croisements.json', import.meta.url))), epoque = Date.parse(d.epoque);
+  const orbite = (k) => ({ id: d.sats.id[k], ...Object.fromEntries(['ep', 'n', 'e', 'i', 'raan', 'argp', 'm', 'bstar'].map((c) => [c, d.sats[c][k]])) });
+  assert.ok(d.t.length > 0);
+  for (let k = 0; k < d.t.length; k += Math.ceil(d.t.length / 60)) {
+    const [c] = actions.croisement({ a: orbite(d.a[k]), b: orbite(d.b[k]), epoque, ms: d.debut + d.t[k] });
+    assert.ok(c, `passage ${k}`);
+    assert.ok(Math.abs(c.km - d.km[k]) < 0.003, `${c.km} au lieu de ${d.km[k]} km`);
+    assert.ok(Math.abs(c.ms - d.debut - d.t[k]) < 5, `${c.ms - d.debut - d.t[k]} ms d’écart`);
+    const m = (c.decalage + (c.t.length - 1) / 2) * 3, ecart = Math.hypot(...[0, 1, 2].map((i) => c.b[m + i] - c.a[m + i])); // le milieu des trajets est le point le plus proche
+    assert.ok(Math.abs(ecart - c.km) < 0.001 && c.t[(c.t.length - 1) / 2] === 0);
+  }
 });

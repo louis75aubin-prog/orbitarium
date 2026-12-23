@@ -35,7 +35,19 @@ jobs:
           path: donnees/brut
           key: catalogues-${{ github.run_id }}
           restore-keys: catalogues-
+      - uses: actions/cache@v6
+        with:
+          path: donnees/croisements.json
+          key: croisements-${{ github.run_id }}
+          restore-keys: croisements-
       - run: python3 -m outils.telecharger
+      # Les passages rapprochés, une fois par jour. En cas d'échec, le site garde la dernière liste, avec sa date.
+      - name: Passages rapprochés
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          pip install --quiet -r requirements.txt
+          python3 -m outils.rapprochements --heures 72 --si-plus-vieux-que 20
       - run: python3 -m outils.construire
       - run: python3 -m unittest
       - run: node --test tests/calcul.test.mjs

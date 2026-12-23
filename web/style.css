@@ -43,7 +43,7 @@ a { color: var(--bleu); }
 
 /* --- par-dessus le globe --- */
 #globe { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; outline-offset: -4px; user-select: none; -webkit-user-select: none; }
-#etiquette { position: fixed; left: 0; top: 0; padding: 4px 8px; border-radius: var(--rayon-s); background: var(--fond); font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none; will-change: transform; }
+#etiquette, #etiquette-b { position: fixed; left: 0; top: 0; padding: 4px 8px; border-radius: var(--rayon-s); background: var(--fond); font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none; will-change: transform; }
 #message { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%); width: max-content; max-width: 80vw; padding: 12px 16px; border-radius: var(--rayon-m); background: var(--fond); font-size: 15px; text-align: center; }
 #message.haut { top: calc(env(safe-area-inset-top) + 112px); transform: translateX(-50%); white-space: nowrap; }
 #message:empty { display: none; }
@@ -63,7 +63,7 @@ a { color: var(--bleu); }
 #resultats .vide { display: block; padding: 16px; color: var(--texte-2); cursor: default; }
 .pastilles { position: fixed; z-index: 1; top: calc(60px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); right: calc(12px + env(safe-area-inset-right)); display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; } /* sous le panneau, qui les recouvre quand il monte */
 .pastilles > * { pointer-events: auto; }
-#heure, #approx, .mesure { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px; border-radius: 16px; background: var(--fond); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#heure, #approx, #instant, .mesure { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px; border-radius: 16px; background: var(--fond); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mesure { white-space: normal; }
 #heure { position: relative; }
 #heure::after { content: ""; position: absolute; inset: -6px 0; } /* 44 px à toucher, même si la pastille est plus fine */
@@ -80,7 +80,7 @@ a { color: var(--bleu); }
 .contenu { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 0 16px 24px; }
 .feuille.bas .contenu { overflow: hidden; touch-action: none; }
 
-.onglets { --creux: var(--fond); position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; height: var(--onglets); padding: 0 4px env(safe-area-inset-bottom); display: grid; grid-template-columns: repeat(4, 1fr); background: var(--fond); border-top: 1px solid var(--trait); }
+.onglets { --creux: var(--fond); position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; height: var(--onglets); padding: 0 4px env(safe-area-inset-bottom); display: grid; grid-template-columns: repeat(5, 1fr); background: var(--fond); border-top: 1px solid var(--trait); }
 .onglets button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; font-weight: 500; color: var(--texte-2); }
 .onglets svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
 .onglets button[aria-current="page"] { color: var(--bleu); }
@@ -97,6 +97,7 @@ h3 { margin: 16px 0 8px; font-size: 15px; font-weight: 600; color: var(--texte-2
 .point.r1 { background: var(--r1); } .point.r2 { background: var(--r2); } .point.r3 { background: var(--r3); } .point.r4 { background: var(--r4); }
 .point.r5 { background: var(--r5); } .point.r6 { background: var(--r6); } .point.r7 { background: var(--r7); } .point.r8 { background: var(--r8); }
 .point.r0 { background: none; box-shadow: inset 0 0 0 2px var(--r0); }
+.point.sat-a { background: #4da3ff; } .point.sat-b { background: #ff9e0a; } /* les mêmes que DUO dans globe.js */
 .point.debris { background: #77777f; border-radius: 2px; }
 
 .groupe { border-radius: var(--rayon-liste); background: var(--fond-2); overflow: hidden; }
@@ -181,6 +182,15 @@ button.ligne:active { background: var(--fond-3); }
 .reperes::-webkit-scrollbar { display: none; }
 .reperes button { flex: none; }
 
+/* --- croisements --- */
+.rebours { font-size: 34px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.segments { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin-bottom: 12px; padding: 2px; border-radius: var(--rayon-liste); background: var(--fond-3); }
+.segments button { min-height: 44px; border-radius: var(--rayon-s); font-size: 15px; font-weight: 500; transition: background var(--vite) var(--courbe); }
+.segments button[aria-pressed="true"] { background: var(--fond-2); font-weight: 600; }
+
+.estime { margin-top: 8px; font-size: 13px; color: var(--alerte-texte); }
+.frise.simple input { width: 100%; margin: 4px 0 0; }
+
 /* --- mon ciel --- */
 .dome { display: block; width: min(100%, 340px); aspect-ratio: 1; margin: 12px auto 0; touch-action: manipulation; cursor: pointer; }
 
@@ -193,11 +203,11 @@ button.ligne:active { background: var(--fond-3); }
 }
 @media (prefers-color-scheme: light) { .point { filter: brightness(.86); } } /* un peu plus foncé pour ressortir sur le blanc */
 @media (min-width: 900px) {
-  .feuille { top: 124px; bottom: 16px; left: 16px; right: auto; width: 388px; height: auto !important; border-radius: 16px; }
+  .feuille { top: 132px; bottom: 16px; left: 16px; right: auto; width: 388px; height: auto !important; border-radius: 16px; }
   .poignee { height: 16px; pointer-events: none; } .poignee::before { display: none; }
   .outils { left: 16px; right: auto; width: 388px; top: 16px; }
-  .onglets { --creux: var(--fond-3); top: 68px; bottom: auto; left: 16px; right: auto; width: 388px; height: 48px; padding: 4px; border: 0; border-radius: var(--rayon-m); gap: 4px; } /* 8 dedans + 4 d'écart = 12 dehors */
-  .onglets button { flex-direction: row; gap: 4px; font-size: 13px; border-radius: var(--rayon-s); }
+  .onglets { --creux: var(--fond-3); top: 68px; bottom: auto; left: 16px; right: auto; width: 388px; height: 56px; padding: 4px; border: 0; border-radius: var(--rayon-m); gap: 4px; } /* 8 dedans + 4 d'écart = 12 dehors */
+  .onglets button { border-radius: var(--rayon-s); }
   .onglets svg { width: 20px; height: 20px; }
   .onglets button[aria-current="page"] { background: var(--fond-3); color: var(--texte); }
   .pastilles { top: 16px; left: 420px; }

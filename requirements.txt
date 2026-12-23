@@ -1,0 +1,4 @@
+# Seulement pour outils/rapprochements.py et outils/valider.py. Le reste du projet se contente de Python.
+numpy==2.0.2
+scipy==1.13.1
+sgp4==2.25

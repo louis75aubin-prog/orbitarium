@@ -9,7 +9,7 @@ const couches = {}; // nom -> [satrec]
 const parId = new Map(); // numéro -> satrec
 
 const jourJulien = (ms) => ms / JOUR_MS + 2440587.5;
-const minutes = (rec, ms) => (jourJulien(ms) - rec.jdsatepoch) * 1440;
+const minutes = (rec, ms) => (ms - rec.depart) / 60000; // depuis la date des éléments d'orbite
 
 function creer(d, k, epoque) {
   const rec = json2satrec({
@@ -17,6 +17,7 @@ function creer(d, k, epoque) {
     INCLINATION: d.i[k], RA_OF_ASC_NODE: d.raan[k], ARG_OF_PERICENTER: d.argp[k], MEAN_ANOMALY: d.m[k], BSTAR: d.bstar[k],
     MEAN_MOTION_DOT: 0, MEAN_MOTION_DDOT: 0, // SGP4 ne se sert pas de ces deux-là
   });
+  rec.depart = epoque + d.ep[k] * JOUR_MS; // avec la fraction de milliseconde, que « new Date » perd : en 1 ms, un satellite avance de 7,5 m
   return rec;
 }
 
@@ -60,6 +61,33 @@ function orbite(id, ms, points = 240) {
     t[k * 3] = r.position.x / RAYON; t[k * 3 + 1] = r.position.z / RAYON; t[k * 3 + 2] = -r.position.y / RAYON;
   }
   return t;
+}
+
+// Les deux satellites d'un passage rapproché, autour de l'instant où ils sont le plus près l'un de l'autre.
+// On part des orbites enregistrées avec le résultat : la scène montre donc exactement ce que la liste annonce.
+// Les instants se resserrent vers le milieu, pour pouvoir passer de mille kilomètres à cent mètres sans saccade.
+const COTE = 90, LOIN = 120; // instants de chaque côté du milieu, puis pour le reste du tour
+function croisement({ a, b, epoque, ms }) {
+  const recs = [a, b].map((x) => creer(Object.fromEntries(Object.entries(x).map(([c, v]) => [c, [v]])), 0, epoque));
+  const ensemble = (t) => {
+    const [p, q] = recs.map((rec) => position(rec, t));
+    if (!p || !q) return null;
+    const d = [q.position.x - p.position.x, q.position.y - p.position.y, q.position.z - p.position.z], v = [q.velocity.x - p.velocity.x, q.velocity.y - p.velocity.y, q.velocity.z - p.velocity.z];
+    return { d, v, km: Math.hypot(...d), vitesse: Math.hypot(...v) };
+  };
+  let m = ms, e = ensemble(m);
+  for (let k = 0; k < 6 && e; k++) { m -= 1000 * (e.d[0] * e.v[0] + e.d[1] * e.v[1] + e.d[2] * e.v[2]) / e.vitesse ** 2; e = ensemble(m); }
+  if (!e || Math.abs(m - ms) > 5000) return null;
+  const portee = Math.min(900, 3000 / e.vitesse), fin = Math.max(e.km / e.vitesse, 0.01) / 2; // secondes
+  const instant = (k) => Math.sign(k) * fin * ((portee / fin + 1) ** (Math.abs(k) / COTE) - 1);
+  const t = Float64Array.from({ length: 2 * COTE + 1 }, (_, k) => instant(k - COTE));
+  const tour = (rec) => { // le tour complet : grands pas au loin, petits pas près du croisement
+    const demi = Math.PI / rec.no * 60, reste = Array.from({ length: LOIN }, (_, k) => portee + (demi - portee) * (k + 1) / LOIN), T = [...reste.map((x) => -x).reverse(), ...t, ...reste];
+    const s = new Float64Array(T.length * 3);
+    T.forEach((x, k) => { const r = position(rec, m + x * 1000); if (r) s.set([r.position.x, r.position.z, -r.position.y], k * 3); });
+    return s;
+  };
+  return { ms: m, km: e.km, vitesse: e.vitesse, t, decalage: LOIN, a: tour(recs[0]), b: tour(recs[1]) };
 }
 
 const lieuRad = (lieu) => ({ latitude: lieu.lat * RAD, longitude: lieu.lon * RAD, height: 0 });
@@ -145,6 +173,7 @@ const actions = {
   charger: ({ nom, d, epoque }) => { charger(nom, d, epoque); return [{ ok: true }]; },
   cle: ({ nom, ms, tampon }) => { const t0 = performance.now(); const t = imageCle(nom, ms, tampon); return [{ nom, ms, t, duree: performance.now() - t0 }, [t.buffer]]; },
   orbite: ({ id, ms }) => { const t = orbite(id, ms); return [{ id, t }, t ? [t.buffer] : []]; },
+  croisement: (d) => { const r = croisement(d); return [r, r ? [r.t.buffer, r.a.buffer, r.b.buffer] : []]; },
   ciel: ({ nom, lieu, ms, mini }) => [ciel(nom, lieu, ms, mini)],
   passages: ({ ids, lieu, ms, heures, toutes }) => { const t0 = performance.now(); return [{ liste: passages(ids, lieu, ms, heures, toutes), duree: performance.now() - t0 }]; },
   etat: ({ id, ms }) => {
