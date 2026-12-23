@@ -31,6 +31,8 @@
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ciel); color: var(--texte); overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+/* Site ouvert depuis l'écran d'accueil : iOS oublie la barre de l'heure et rend la page trop courte. */
+@media (display-mode: standalone) { html { min-height: calc(100% + env(safe-area-inset-top)); } }
 button, input, select { font: inherit; color: inherit; }
 button { border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
 h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
@@ -107,6 +109,13 @@ h3 { margin: 16px 0 8px; font-size: 15px; font-weight: 600; color: var(--texte-2
 .ligne small, .ligne .val { color: var(--texte-2); font-size: 15px; font-variant-numeric: tabular-nums; }
 .ligne small { display: block; font-size: 13px; }
 .ligne .droite { text-align: right; flex: none; font-variant-numeric: tabular-nums; }
+/* Une ligne et sa cloche : deux boutons côte à côte. */
+.rang { display: flex; }
+.rang > .ligne { flex: 1; min-width: 0; padding-right: 8px; }
+.cloche { flex: none; display: grid; place-items: center; width: 48px; min-height: 44px; color: var(--bleu); transition: background var(--bref) var(--courbe); }
+.cloche:active { background: var(--fond-3); }
+.cloche:disabled { opacity: .4; }
+.cloche svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
 button.ligne { transition: background var(--bref) var(--courbe); }
 button.ligne:active { background: var(--fond-3); }
 /* Chevron : « › » mène à une autre fiche, « ⌄ » déplie la ligne sur place. */
@@ -180,7 +189,7 @@ button.ligne:active { background: var(--fond-3); }
 @media (hover: hover) { /* souris ou pavé tactile */
   .bouton:hover, .reperes button:hover, .lire:hover { box-shadow: 0 0 0 4px rgb(0 122 255 / .15); }
   .bouton.danger:hover { box-shadow: 0 0 0 4px var(--teinte-rouge); }
-  button.ligne:hover, #resultats li:not(.vide):hover { background: var(--fond-3); }
+  button.ligne:hover, .cloche:hover, #resultats li:not(.vide):hover { background: var(--fond-3); }
 }
 @media (prefers-color-scheme: light) { .point { filter: brightness(.86); } } /* un peu plus foncé pour ressortir sur le blanc */
 @media (min-width: 900px) {

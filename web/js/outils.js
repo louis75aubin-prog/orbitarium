@@ -41,5 +41,6 @@ const symbole = (trace) => {
   return s;
 };
 export const croix = () => symbole('M1.5 1.5l9 9M10.5 1.5l-9 9');
+export const cloche = () => symbole('M1.8 9.2h8.4M3 9.2V5.4a3 3 0 0 1 6 0v3.8M6 2.4V1.2M5 11h2');
 export const chevron = () => symbole('M7.5 1.5 3 6l4.5 4.5');
 export const moinsDeMouvement = matchMedia('(prefers-reduced-motion: reduce)');

@@ -72,6 +72,10 @@ Piège : la Terre fait-elle un tour en 24 heures ? Par rapport aux étoiles, en 
 Code : `placePasse` dans `web/js/globe.js`.
 Piège : pourquoi la résoudre par essais successifs ? On ne sait pas isoler l'inconnue, alors on s'en approche en six étapes.
 
+**Événement (« resize »)** : un signal du navigateur, ici « la taille de l'écran a changé », par exemple quand on tourne le téléphone.
+Code : `poser` dans `web/js/feuille.js`.
+Piège : pourquoi mesurer l'écran au lieu de demander « es-tu couché ? » ? Au moment du signal, l'iPhone répond parfois encore l'ancienne position, et le globe se plaçait mal.
+
 ## Le ciel
 
 **Passage visible** : un satellite à plus de 10° de hauteur, la nuit chez toi, et encore éclairé par le Soleil.
@@ -81,3 +85,11 @@ Piège : pourquoi presque jamais à minuit en hiver ? La Terre cache alors le So
 **Azimut et hauteur** : la direction à regarder (nord, est...) et l'angle au-dessus de l'horizon.
 Code : `regard` dans `web/js/calcul.js`.
 Piège : que veut dire une hauteur de 90° ? Juste au-dessus de ta tête.
+
+**Fichier .ics** : un petit texte que tous les calendriers savent lire, avec un début, une fin et une alerte.
+Code : `evenement` dans `web/js/rappel.js`.
+Piège : pourquoi pas une vraie notification du site ? Il faudrait un serveur pour l'envoyer. Ici, c'est ton calendrier qui sonne, et ton lieu n'est pas écrit dans l'événement.
+
+**Heure UTC** : l'heure commune à toute la planète, sans fuseau ni heure d'été.
+Code : `heureUtc` dans `web/js/rappel.js`.
+Piège : pourquoi le fichier dit 05:41 quand le passage est à 06:41 ? En hiver, la France a une heure d'avance sur UTC. Le calendrier fait la conversion.

@@ -11,7 +11,7 @@ Un globe 3D des satellites connus et de leur histoire, fait pour le téléphone.
 | En direct | 16 978 satellites actifs à leur vraie place, une couleur par rôle, recherche, filtres. Toucher un point ouvre sa fiche et trace son orbite. Satellites éteints, étages et débris en option. |
 | Bases | 45 lieux de lancement. Toucher une base montre ses tirs, ses fusées et ce qui tourne encore. |
 | Histoire | La frise de 1957 à aujourd'hui. Les bases s'allument à chaque tir, en rouge s'il est raté. |
-| Mon ciel | Les satellites au-dessus de toi et les passages visibles des 48 prochaines heures (72 heures pour un satellite choisi). |
+| Mon ciel | Les satellites au-dessus de toi et les passages visibles des 48 prochaines heures (72 heures pour un satellite choisi). Un bouton ajoute le prochain passage de la Station spatiale à ton calendrier, avec une alerte 10 minutes avant ; une cloche fait pareil pour les autres. |
 
 ## Le lancer chez soi
 
@@ -31,7 +31,7 @@ Ajouter `?mesure` à l'adresse affiche les images par seconde, le temps de calcu
 - `outils/` (Python) télécharge, croise et découpe les données. `construire.py` est le cœur.
 - `web/js/calcul.js` calcule les positions dans un fil séparé, pour que l'écran ne se bloque pas.
 - `web/js/globe.js` dessine avec la carte graphique. `main.js` relie le tout.
-- `web/js/` contient ensuite un fichier par écran : `direct.js`, `bases.js`, `temps.js`, `ciel.js`, `fiche.js`, `recherche.js`.
+- `web/js/` contient ensuite un fichier par écran : `direct.js`, `bases.js`, `temps.js`, `ciel.js`, `fiche.js`, `recherche.js`. `rappel.js` fabrique l'événement de calendrier.
 - [GLOSSAIRE.md](GLOSSAIRE.md) explique les mots techniques.
 
 ## Fluidité mesurée

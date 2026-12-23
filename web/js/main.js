@@ -233,8 +233,8 @@ async function demarrer() {
   dire('');
   if (new URLSearchParams(location.search).has('mesure')) { app.mesure = h('p', { class: 'mesure' }); document.querySelector('.pastilles').append(app.mesure); window.orbitarium = app; }
 
-  const debout = matchMedia('(orientation: portrait)'); let sens = debout.matches;
-  addEventListener('resize', () => { if (sens !== debout.matches) { sens = debout.matches; globe.lacher(); globe.oeil.dist = globe.distancePour(1.12); globe.redessiner(); } }); // téléphone tourné : le globe est recadré
+  const debout = () => innerHeight >= innerWidth; let sens = debout();
+  addEventListener('resize', () => { if (sens !== debout()) { sens = debout(); globe.lacher(); globe.oeil.dist = globe.distancePour(1.12); globe.redessiner(); } }); // téléphone tourné : le globe est recadré
 
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => app.redessinerVue(true)); // les dessins du panneau reprennent les couleurs du nouveau mode
   for (const b of document.querySelectorAll('.onglets button')) b.addEventListener('click', () => app.allerVue(b.dataset.vue));

@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { charger, position, parId, imageCle, passages, actions } from '../web/js/calcul.js';
+import { evenement, tropTard } from '../web/js/rappel.js';
 
 const T = JSON.parse(readFileSync(new URL('./temoins-sgp4.json', import.meta.url)));
 charger('essai', T.elements, Date.parse(T.epoque));
@@ -42,4 +43,25 @@ test('un passage visible respecte ses trois règles : hauteur, nuit, satellite a
 test('la Station spatiale vole entre 380 et 450 km, à environ 27 600 km/h', () => {
   const [e] = actions.etat({ id: 25544, ms: T.debut });
   assert.ok(e.alt > 380 && e.alt < 450 && Math.abs(e.vitesse * 3600 - 27600) < 150);
+});
+
+test("le rappel est un événement de calendrier correct, sans la position de l'utilisateur", () => {
+  const lieu = { lat: 48.8612, lon: 2.3487 }, [p] = passages([25544], lieu, T.debut, 72, false);
+  const texte = evenement(p, 'Passage : Station, essai', `Monte à 62° à l’est ; ${'é'.repeat(80)}\nfin`, T.debut);
+  assert.ok(texte.endsWith('END:VCALENDAR\r\n') && !/[^\r]\n/.test(texte));
+  for (const l of texte.split('\r\n')) assert.ok(new TextEncoder().encode(l).length <= 75, l); // limite du format
+  const plat = texte.replaceAll('\r\n ', ''), champ = (n) => plat.match(new RegExp(`^${n}:(.*)$`, 'm'))[1].trim();
+  const lire = (d) => Date.parse(d.replace(/(....)(..)(..)T(..)(..)(..)Z/, '$1-$2-$3T$4:$5:$6Z'));
+  assert.ok(p.debut.t - lire(champ('DTSTART')) >= 0 && p.debut.t - lire(champ('DTSTART')) < 60000); // jamais après le vrai début
+  assert.ok(lire(champ('DTEND')) >= p.fin.t && lire(champ('DTEND')) - p.fin.t < 60000);
+  assert.equal(champ('TRIGGER'), '-PT10M');
+  assert.equal(champ('SUMMARY'), 'Passage : Station\\, essai');
+  assert.ok(champ('DESCRIPTION').includes('l’est \\; éé') && champ('DESCRIPTION').endsWith('é\\nfin'));
+  assert.ok(!/48[.,]8|2[.,]34|GEO|LOCATION/.test(plat));
+});
+
+test('pas de rappel si le passage commence dans moins de 10 minutes', () => {
+  const p = { debut: { t: 1e12 } };
+  assert.equal(tropTard(p, 1e12 - 11 * 60000), false);
+  assert.equal(tropTard(p, 1e12 - 9 * 60000), true);
 });
