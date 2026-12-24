@@ -262,10 +262,13 @@ async function demarrer() {
   note('code');
   let globe;
   try { globe = app.globe = creerGlobe($('globe')); } catch { return dire('Ce navigateur ne sait pas afficher la 3D (WebGL). Essaie avec un navigateur plus récent.'); }
+  const { passage } = globalThis, arrive = passage.arrivee && !passage.arrivee.sansZoom; // on vient de Panoptès : même cadrage que lui
   globe.oeil.lon = -new Date().getTimezoneOffset() / 4; // devine le bon côté de la Terre avec le fuseau horaire, sans demander la position
   surTaille((m) => globe.marges(m));
   poser('bas');
   globe.oeil.dist = globe.distancePour(1.12);
+  if (arrive) globe.placer(passage.cadre());
+  if (passage.arrivee) globe.terrePrete.catch(() => {}).then(() => { globe.dessiner(horloge.maintenant()); passage.montrer(); }); // la Terre suffit, les satellites arrivent ensuite
   try {
     await chargerMeta(); note('infos');
     const [d, b] = await Promise.all([preparerCalcul('actifs'), charger('bases')]);
@@ -295,14 +298,21 @@ async function demarrer() {
 
   const q = new URLSearchParams(location.hash.slice(1));
   await changerVue(['bases', 'temps', 'croisements', 'ciel'].includes(q.get('vue')) ? q.get('vue') : 'direct');
-  globe.oeil.dist = globe.distancePour(1.12); globe.lacher();
-  if (app.lieu) { globe.oeil.lat = app.lieu.lat; globe.oeil.lon = app.lieu.lon; } // le globe s'ouvre chez l'utilisateur s'il a déjà choisi son lieu
+  globe.lacher();
+  if (!arrive) globe.oeil.dist = globe.distancePour(1.12);
+  if (app.lieu && !arrive) { globe.oeil.lat = app.lieu.lat; globe.oeil.lon = app.lieu.lon; } // le globe s'ouvre chez l'utilisateur s'il a déjà choisi son lieu
   ecrireHeure();
   avantImage = performance.now(); requestAnimationFrame(image); note('image');
   app.ouverture = `Ouverture (ms) : ${etapes.join(', ')}`;
+  if (arrive) { await passage.fin; globe.liberer(); globe.voler(globe.oeil.lat, globe.oeil.lon, globe.distancePour(1.12)); } // puis on recule : l'inverse du départ
   if (q.get('sat')) await app.ouvrirSat(Number(q.get('sat')));
   else if (q.get('base') && app.bases.some((b) => b.id === q.get('base'))) await app.ouvrirBase(app.bases.findIndex((b) => b.id === q.get('base')));
   else { if (app.vue !== 'direct') auMoins('milieu'); await app.redessinerVue(); }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); // sans lui, le site marche quand même, mais pas hors connexion
+  passage.brancher({
+    viser: (cadre, duree) => { quitterScene(); dire(''); return globe.viser(cadre, duree); },
+    photo: globe.photo,
+    revenir: () => { globe.liberer(); globe.u.attenue.value = app.selection ? 0.55 : 1; globe.voler(globe.oeil.lat, globe.oeil.lon, globe.distancePour(1.12)); app.redessinerVue(true); },
+  });
 }
 demarrer();

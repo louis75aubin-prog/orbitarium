@@ -2,7 +2,9 @@
 
 Un globe 3D des satellites connus et de leur histoire, fait pour le téléphone. Gratuit, sans compte, sans publicité.
 
-**En ligne : https://louis75aubin-prog.github.io/orbitarium/**
+**En ligne : https://louis75aubin-prog.github.io** (cette adresse ouvre directement https://louis75aubin-prog.github.io/orbitarium/)
+
+En haut de l'écran, « Espace | Mer » passe à [Panoptès](https://github.com/louis75aubin-prog/panoptes), qui montre une journée de la mer. Les deux sites forment une seule appli, avec une seule icône sur l'écran d'accueil.
 
 ## Ce qu'on peut faire
 
@@ -41,6 +43,8 @@ Ajouter `?mesure` à l'adresse affiche les images par seconde, le temps de calcu
 - `web/js/calcul.js` calcule les positions dans un fil séparé, pour que l'écran ne se bloque pas.
 - `web/js/globe.js` dessine avec la carte graphique. `main.js` relie le tout.
 - `web/js/` contient ensuite un fichier par écran : `direct.js`, `bases.js`, `temps.js`, `croisements.js`, `ciel.js`, `fiche.js`, `recherche.js`. `rappel.js` fabrique l'événement de calendrier.
+- `web/js/passage.js` et `web/passage.css` font le sélecteur « Espace | Mer » et la transition. **Ces deux fichiers sont les mêmes dans le dépôt de Panoptès** : une modification se recopie là-bas, et `tests/test_passage.py` échoue si on l'oublie.
+- `web/sw.js` garde le site en mémoire pour l'ouvrir vite et sans connexion.
 - [GLOSSAIRE.md](GLOSSAIRE.md) explique les mots techniques.
 
 ## Fluidité mesurée
@@ -54,6 +58,8 @@ Relevé le 23 décembre 2026 dans Safari, sur un iPhone 17 **simulé** sur Mac. 
 | Tout, débris compris, temps accéléré 60 fois | 32 268 | 61 |
 
 Au repos, le site descend exprès vers 20 images par seconde pour économiser la batterie. Après une première visite, il s'ouvre sans connexion, avec les dernières orbites reçues. Un onglet jamais ouvert a encore besoin du réseau.
+
+Passer d'Orbitarium à Panoptès prend 0,9 seconde dans l'appli installée, et autant pour revenir (médianes, 24 décembre 2026, même iPhone simulé). Le tout premier passage est plus long : 1,2 à 3,4 secondes selon les essais.
 
 ## Passages rapprochés
 

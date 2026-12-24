@@ -31,8 +31,6 @@
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ciel); color: var(--texte); overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
-/* Site ouvert depuis l'écran d'accueil : iOS oublie la barre de l'heure et rend la page trop courte. */
-@media (display-mode: standalone) { html { min-height: calc(100% + env(safe-area-inset-top)); } }
 button, input, select { font: inherit; color: inherit; }
 button { border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
 h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
@@ -45,10 +43,10 @@ a { color: var(--bleu); }
 #globe { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; outline-offset: -4px; user-select: none; -webkit-user-select: none; }
 #etiquette, #etiquette-b { position: fixed; left: 0; top: 0; padding: 4px 8px; border-radius: var(--rayon-s); background: var(--fond); font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none; will-change: transform; }
 #message { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%); width: max-content; max-width: 80vw; padding: 12px 16px; border-radius: var(--rayon-m); background: var(--fond); font-size: 15px; text-align: center; }
-#message.haut { top: calc(env(safe-area-inset-top) + 112px); transform: translateX(-50%); white-space: nowrap; }
+#message.haut { top: calc(env(safe-area-inset-top) + 156px); transform: translateX(-50%); white-space: nowrap; }
 #message:empty { display: none; }
 
-.outils { position: fixed; z-index: 3; top: calc(8px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); right: calc(12px + env(safe-area-inset-right)); pointer-events: none; }
+.outils { position: fixed; z-index: 3; top: calc(52px + env(safe-area-inset-top)); /* sous le sélecteur « Espace | Mer » de passage.css */ left: calc(12px + env(safe-area-inset-left)); right: calc(12px + env(safe-area-inset-right)); pointer-events: none; }
 .outils > * { pointer-events: auto; }
 .recherche { position: relative; }
 .recherche > svg { position: absolute; left: 12px; top: 12px; width: 20px; height: 20px; fill: none; stroke: var(--texte-2); stroke-width: 2; stroke-linecap: round; }
@@ -61,7 +59,7 @@ a { color: var(--bleu); }
 #resultats li[aria-selected="true"] { background: var(--fond-3); }
 #resultats small { color: var(--texte-2); font-size: 13px; }
 #resultats .vide { display: block; padding: 16px; color: var(--texte-2); cursor: default; }
-.pastilles { position: fixed; z-index: 1; top: calc(60px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); right: calc(12px + env(safe-area-inset-right)); display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; } /* sous le panneau, qui les recouvre quand il monte */
+.pastilles { position: fixed; z-index: 1; top: calc(104px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); right: calc(12px + env(safe-area-inset-right)); display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; } /* sous le panneau, qui les recouvre quand il monte */
 .pastilles > * { pointer-events: auto; }
 #heure, #approx, #instant, .mesure { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px; border-radius: 16px; background: var(--fond); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mesure { white-space: normal; }
@@ -71,8 +69,12 @@ a { color: var(--bleu); }
 #heure.accelere #heure-point { background: var(--r4); }
 #approx { color: var(--ambre); }
 
+/* Départ vers Panoptès : il ne reste que le globe et le sélecteur. */
+:is(.outils, .pastilles, .feuille, .onglets) { transition: opacity var(--vite) linear; }
+.passage-part :is(.outils, .pastilles, .feuille, .onglets, #etiquette, #etiquette-b, #message) { opacity: 0; pointer-events: none; }
+
 /* --- panneau et onglets --- */
-.feuille { position: fixed; z-index: 2; left: 0; right: 0; bottom: var(--onglets); height: var(--haut, 220px); display: flex; flex-direction: column; border-radius: var(--rayon-feuille) var(--rayon-feuille) 0 0; background: var(--fond); transition: height var(--normal) var(--courbe); }
+.feuille { position: fixed; z-index: 2; left: 0; right: 0; bottom: var(--onglets); height: var(--haut, 220px); display: flex; flex-direction: column; border-radius: var(--rayon-feuille) var(--rayon-feuille) 0 0; background: var(--fond); transition: height var(--normal) var(--courbe), opacity var(--vite) linear; }
 .feuille.tire { transition: none; }
 .poignee { position: relative; flex: none; height: 20px; width: 100%; touch-action: none; cursor: grab; }
 .poignee::before { content: ""; display: block; width: 36px; height: 5px; margin: 0 auto; border-radius: var(--capsule); background: var(--poignee); }
@@ -143,6 +145,7 @@ button.ligne:active { background: var(--fond-3); }
 
 .boutons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .bouton, .reperes button { min-height: 44px; padding: 0 16px; border-radius: var(--capsule); background: var(--teinte); color: var(--bleu); font-size: 15px; font-weight: 600; transition: transform var(--bref) var(--courbe), box-shadow var(--vite) var(--courbe); }
+a.bouton { display: inline-flex; align-items: center; text-decoration: none; }
 .bouton.fort, .bouton[aria-pressed="true"] { background: var(--plein); color: #fff; }
 .bouton.danger { background: var(--teinte-rouge); color: var(--rouge); }
 .bouton:active, .reperes button:active, .lire:active, .fermer:active, #heure:active { transform: scale(.97); }
@@ -202,7 +205,7 @@ button.ligne:active { background: var(--fond-3); }
   button.ligne:hover, .cloche:hover, #resultats li:not(.vide):hover { background: var(--fond-3); }
 }
 @media (prefers-color-scheme: light) { .point { filter: brightness(.86); } } /* un peu plus foncé pour ressortir sur le blanc */
-@media (min-width: 900px) {
+@media (min-width: 900px) and (min-height: 481px) {
   .feuille { top: 132px; bottom: 16px; left: 16px; right: auto; width: 388px; height: auto !important; border-radius: 16px; }
   .poignee { height: 16px; pointer-events: none; } .poignee::before { display: none; }
   .outils { left: 16px; right: auto; width: 388px; top: 16px; }
@@ -210,10 +213,11 @@ button.ligne:active { background: var(--fond-3); }
   .onglets button { border-radius: var(--rayon-s); }
   .onglets svg { width: 20px; height: 20px; }
   .onglets button[aria-current="page"] { background: var(--fond-3); color: var(--texte); }
-  .pastilles { top: 16px; left: 420px; }
+  .pastilles { top: 16px; left: 420px; right: auto; max-width: calc(50vw - 310px); } /* s'arrête avant le sélecteur */
 }
-@media (max-height: 480px) and (max-width: 899px) { /* téléphone couché : le globe à gauche, le panneau à droite sur toute la hauteur */
+@media (max-height: 480px) { /* téléphone couché : le globe à gauche, le panneau à droite sur toute la hauteur */
   .outils, .pastilles { right: calc(50% + 8px); }
+  .pastilles { top: auto; bottom: calc(var(--onglets) + 8px); } /* en bas : sous la recherche, elles cacheraient le globe */
   .feuille { left: 50%; right: env(safe-area-inset-right); height: calc(100% - var(--onglets) - 8px) !important; }
   .poignee { height: 12px; pointer-events: none; } .poignee::before { display: none; }
 }

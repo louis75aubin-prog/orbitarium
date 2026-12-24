@@ -12,6 +12,7 @@ function direRole(famille, detail) {
   if (!detail || famille.toLowerCase().startsWith(detail) || detail === 'essais techniques') return famille;
   return famille.slice(0, 3).toLowerCase() === detail.slice(0, 3) ? maj(detail) : `${famille} : ${detail}`;
 }
+const SENTINEL_1D = 66315; // le satellite des deux images radar que Panoptès montre, prises le 24 novembre 2026
 const mesure = (nom, id) => h('div', {}, h('span', {}, nom), h('strong', { id }, '…'));
 
 export async function vueFiche(app, id, fermer) {
@@ -47,6 +48,7 @@ export async function vueFiche(app, id, fermer) {
     f.id_doute && h('p', { class: 'alerte' }, 'Identification incertaine : les catalogues ne sont pas sûrs que cet objet soit bien celui-là.'),
     h('div', { class: 'boutons' },
       enDirect && bouton('Suivre', (e) => { const oui = !app.globe.suit; app.suivre(oui); e.target.setAttribute('aria-pressed', String(oui)); }, { 'aria-pressed': String(app.globe.suit), id: 'suivre' }),
+      id === SENTINEL_1D && h('a', { class: 'bouton', href: '../panoptes/#image', 'data-passage': 'mer' }, 'Voir ce qu’il a repéré'),
       enDirect && bouton('Le voir passer', () => app.passagesDe(id, f.nom)),
       l.date && !passe && bouton('Voir son lancement', () => app.voirDansLeTemps(id)),
       passe && bouton('Voir aujourd’hui', () => app.voirEnDirect(id))),

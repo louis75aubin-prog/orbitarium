@@ -3,7 +3,7 @@ import { h, croix, chevron } from './outils.js';
 
 const feuille = document.getElementById('feuille'), contenu = document.getElementById('contenu'), poignee = document.getElementById('poignee');
 // Mêmes limites que dans style.css. Pas de matchMedia ici : quand on tourne l'iPhone, sa réponse peut arriver après « resize ».
-const large = () => innerWidth >= 900, couche = () => innerHeight <= 480 && innerWidth < 900, fixe = () => large() || couche();
+const couche = () => innerHeight <= 480, large = () => innerWidth >= 900 && !couche(), fixe = () => large() || couche();
 const NIVEAUX = ['bas', 'milieu', 'haut'];
 let niveau = 'bas', prevenir = () => {};
 
@@ -22,7 +22,7 @@ export function poser(n) {
   poignee.setAttribute('aria-expanded', String(n !== 'bas'));
   const px = hauteurs()[n];
   appliquer(px);
-  prevenir(large() ? { haut: 0, bas: 0, gauche: 420 } : couche() ? { haut: 0, bas: dessous(), gauche: -innerWidth / 2 } : { haut: 96, bas: px + dessous(), gauche: 0 });
+  prevenir(large() ? { haut: 0, bas: 0, gauche: 420 } : couche() ? { haut: 0, bas: dessous(), gauche: -innerWidth / 2 } : { haut: 140, bas: px + dessous(), gauche: 0 });
 }
 export const auMoins = (n) => { if (NIVEAUX.indexOf(n) > NIVEAUX.indexOf(niveau)) poser(n); };
 export const surTaille = (f) => { prevenir = f; };

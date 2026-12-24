@@ -308,9 +308,22 @@ export function creerGlobe(canvas) {
   const demiAngle = () => Math.atan(Math.tan(17.5 * RAD) * Math.min(1, (largeur - Math.abs(marges.gauche)) / hauteur, (hauteur - marges.haut - Math.min(marges.bas, hauteur * 0.5)) / hauteur));
   const distancePour = (r) => Math.min(60, Math.max(1.2, r / Math.sin(demiAngle() * 0.94)));
   const ecartLon = (a, b) => ((a - b + 540) % 360) - 180;
+  // Passage vers Panoptès : un cadrage exact, donné par passage.js. « rayon » : la taille d'un rayon de Terre en pixels, au lieu visé.
+  let cadreExact = null, trajet = null;
+  const distanceDuCadre = (c) => 1 + hauteur / 2 / Math.tan(17.5 * RAD) / c.rayon;
+  const decalageDuCadre = (c) => [largeur / 2 - c.x, hauteur / 2 - c.y];
+  function suivreTrajet() {
+    const { de, c, t0, duree, fini } = trajet, k = Math.min(1, (performance.now() - t0) / duree), f = 1 - (1 - k) ** 3, vers = decalageDuCadre(c);
+    oeil.lat = de.lat + (c.lat - de.lat) * f; oeil.lon = de.lon + ecartLon(c.lon, de.lon) * f;
+    oeil.dist = 1 + (de.dist - 1) * ((distanceDuCadre(c) - 1) / (de.dist - 1)) ** f;
+    decal = [0, 1].map((i) => de.decal[i] + (vers[i] - de.decal[i]) * f);
+    u.attenue.value = de.attenue + (0.12 - de.attenue) * f; // les satellites s'effacent : Panoptès n'en montre pas
+    if (k === 1) { trajet = null; cadreExact = c; fini(); }
+  }
   function bougerCamera(dt) {
-    let vivant = false;
-    if (but) {
+    let vivant = !!trajet;
+    if (trajet) suivreTrajet();
+    else if (but) {
       const f = moinsDeMouvement.matches ? 1 : 1 - Math.exp(-dt * 4.5), dl = ecartLon(but.lon, oeil.lon), dla = but.lat - oeil.lat, dd = Math.log((but.dist ?? oeil.dist) / oeil.dist);
       oeil.lon += dl * f; oeil.lat += dla * f; oeil.dist *= Math.exp(dd * f);
       vivant = true;
@@ -331,8 +344,9 @@ export function creerGlobe(canvas) {
   // Décale l'image pour que son centre tombe au milieu de la partie que le panneau laisse libre.
   function cadrer(dt, pres, loin) {
     let vivant = false;
-    const cible = [-marges.gauche / 2, (Math.min(marges.bas, hauteur * 0.5) - marges.haut) / 2];
-    for (const k of [0, 1]) { const e = cible[k] - decal[k]; if (Math.abs(e) > 0.5) { decal[k] += e * (moinsDeMouvement.matches ? 1 : 1 - Math.exp(-dt * 10)); vivant = true; } else decal[k] = cible[k]; }
+    const cible = cadreExact ? decalageDuCadre(cadreExact) : [-marges.gauche / 2, (Math.min(marges.bas, hauteur * 0.5) - marges.haut) / 2];
+    if (cadreExact) decal = cible;
+    if (!trajet) for (const k of [0, 1]) { const e = cible[k] - decal[k]; if (Math.abs(e) > 0.5) { decal[k] += e * (moinsDeMouvement.matches ? 1 : 1 - Math.exp(-dt * 10)); vivant = true; } else decal[k] = cible[k]; }
     camera.near = pres;
     camera.far = loin;
     camera.setViewOffset(largeur, hauteur, decal[0], decal[1], largeur, hauteur);
@@ -492,6 +506,11 @@ export function creerGlobe(canvas) {
     marges: (m) => { marges = { ...marges, ...m }; aDessiner = true; },
     voler: (lat, lon, dist, suit) => { but = { lat, lon, dist, suit }; oeil.vLat = oeil.vLon = 0; },
     lacher: () => { but = null; },
+    // Passage vers Panoptès et retour : aller à un cadrage exact, s'y poser d'un coup, puis reprendre le cadrage habituel.
+    viser: (c, duree) => new Promise((fini) => { but = null; oeil.vLat = oeil.vLon = 0; cadreExact = null; trajet = { de: { ...oeil, decal, attenue: u.attenue.value }, c, t0: performance.now(), duree, fini }; }),
+    placer: (c) => { oeil.lat = c.lat; oeil.lon = c.lon; oeil.dist = distanceDuCadre(c); cadreExact = c; aDessiner = true; },
+    liberer: () => { cadreExact = trajet = null; aDessiner = true; },
+    photo: () => { rendu.render(scene, camera); return canvas; }, // à copier tout de suite : l'image ne reste pas en mémoire
     avancerScene: (s) => { if (croise) { croise.s = s; aDessiner = true; } }, // s : secondes avant (moins) ou après (plus) le point le plus proche
     get suit() { return !!but?.suit; },
     surTap: (f) => { surTap = f; }, surPrise: (f) => { surPrise = f; },

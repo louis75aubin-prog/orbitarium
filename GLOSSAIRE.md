@@ -76,6 +76,18 @@ Piège : pourquoi la résoudre par essais successifs ? On ne sait pas isoler l'i
 Code : `poser` dans `web/js/feuille.js`.
 Piège : pourquoi mesurer l'écran au lieu de demander « es-tu couché ? » ? Au moment du signal, l'iPhone répond parfois encore l'ancienne position, et le globe se plaçait mal.
 
+**Transition entre deux sites** : le globe zoome sur l'Europe, sa dernière image reste affichée pendant que l'autre site s'ouvre dessous au même cadrage, puis elle s'efface.
+Code : `photographier` dans `web/js/passage.js`, `cadre` dans `web/js/passage.js`.
+Piège : est-ce une seule page ? Non, le navigateur change vraiment de page. L'image cache le moment où il n'y a rien à voir.
+
+**Service worker** : un petit programme que le navigateur garde, et qui répond à la place du réseau avec les fichiers mis en mémoire.
+Code : `reseauDabord` dans `web/sw.js`, `preparer` dans `web/sw.js`.
+Piège : le site peut-il rester bloqué sur une vieille version ? Non, il redemande au réseau, sauf si les fichiers ont été vérifiés il y a moins de 9 minutes.
+
+**Portée d'une appli installée (scope)** : les adresses qui restent dans l'appli ; toutes les autres ouvrent une fenêtre de Safari par-dessus.
+Code : `joignable` dans `web/js/passage.js` évite cette fenêtre quand le réseau est coupé ; la portée elle-même est écrite dans le manifeste.
+Piège : pourquoi écrire « ../ » et pas « ./ » ? Avec « ./ », seul Orbitarium serait dans l'appli, et toucher « Mer » en sortirait.
+
 ## Le ciel
 
 **Passage visible** : un satellite à plus de 10° de hauteur, la nuit chez toi, et encore éclairé par le Soleil.

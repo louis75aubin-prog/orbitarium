@@ -10,16 +10,17 @@
 <meta name="color-scheme" content="dark"> <!-- évite un éclair blanc avant style.css, qui prend ensuite le relais -->
 <meta name="theme-color" content="#05070c">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Orbitarium">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="images/icone.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="images/icone-180.png">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="passage.css">
 <link rel="modulepreload" href="vendor/three.js">
 <script type="module" src="js/main.js"></script>
 </head>
 <body>
+<script src="js/passage.js" data-ici="espace"></script> <!-- tout de suite : il affiche l'image du globe qu'on vient de quitter -->
 <canvas id="globe" tabindex="0" role="application" aria-label="Globe 3D des satellites. Flèches pour tourner, plus et moins pour zoomer."></canvas>
 <div id="etiquette" hidden></div>
 <div id="etiquette-b" hidden></div>
