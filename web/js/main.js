@@ -10,7 +10,7 @@ import { vueBases, vueBase } from './bases.js';
 import { frise, vueTemps, montrerPasse, jouer, aller, avancer, preparerFrise } from './temps.js';
 import { vueCiel, vuePassagesDe, rafraichirCiel, choisirIci, lieuGarde } from './ciel.js';
 import { vueCroisements, vueCroisement, preparerCroisement, avancerScene, rafraichirCroisements } from './croisements.js';
-import { h, nombre } from './outils.js';
+import { h, nombre, recadreur } from './outils.js';
 
 const $ = (id) => document.getElementById(id);
 const dire = (texte) => { $('message').textContent = texte; };
@@ -279,8 +279,8 @@ async function demarrer() {
   dire('');
   if (new URLSearchParams(location.search).has('mesure')) { app.mesure = h('p', { class: 'mesure' }); document.querySelector('.pastilles').append(app.mesure); window.orbitarium = app; }
 
-  const debout = () => innerHeight >= innerWidth; let sens = debout();
-  addEventListener('resize', () => { if (sens !== debout()) { sens = debout(); globe.lacher(); globe.oeil.dist = globe.distancePour(1.12); globe.redessiner(); } }); // téléphone tourné : le globe est recadré
+  const debout = () => innerHeight >= innerWidth, recadrer = recadreur(debout());
+  addEventListener('resize', () => { const d = recadrer(debout(), globe.oeil.dist, globe.distancePour(1.12)); if (d !== null) { globe.lacher(); globe.oeil.dist = d; globe.redessiner(); } }); // téléphone tourné ou plié : le globe est recadré
 
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => app.redessinerVue(true)); // les dessins du panneau reprennent les couleurs du nouveau mode
   for (const b of document.querySelectorAll('.onglets button')) b.addEventListener('click', () => app.allerVue(b.dataset.vue));

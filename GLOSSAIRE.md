@@ -72,8 +72,8 @@ Piège : la Terre fait-elle un tour en 24 heures ? Par rapport aux étoiles, en 
 Code : `placePasse` dans `web/js/globe.js`.
 Piège : pourquoi la résoudre par essais successifs ? On ne sait pas isoler l'inconnue, alors on s'en approche en six étapes.
 
-**Événement (« resize »)** : un signal du navigateur, ici « la taille de l'écran a changé », par exemple quand on tourne le téléphone.
-Code : `poser` dans `web/js/feuille.js`.
+**Événement (« resize »)** : un signal du navigateur, ici « la taille de l'écran a changé », par exemple quand on tourne ou qu'on plie le téléphone. Un téléphone pliant l'envoie plusieurs fois de suite, avec des tailles de passage.
+Code : `poser` dans `web/js/feuille.js`, `recadreur` dans `web/js/outils.js`.
 Piège : pourquoi mesurer l'écran au lieu de demander « es-tu couché ? » ? Au moment du signal, l'iPhone répond parfois encore l'ancienne position, et le globe se plaçait mal.
 
 **Transition entre deux sites** : le globe zoome sur l'Europe, sa dernière image reste affichée pendant que l'autre site s'ouvre dessous au même cadrage, puis elle s'efface.

@@ -80,3 +80,19 @@ test('la scène d’un croisement retombe sur la distance calculée par Python',
     assert.ok(Math.abs(ecart - c.km) < 0.001 && c.t[(c.t.length - 1) / 2] === 0);
   }
 });
+
+test('le globe retrouve sa taille quand on plie, déplie ou tourne le téléphone, et un zoom fait à la main est gardé', async () => {
+  globalThis.matchMedia ??= () => ({ matches: false }); // demandé par outils.js, absent hors du navigateur
+  const { recadreur } = await import('../web/js/outils.js');
+  // Tailles annoncées par Safari sur un iPhone Duo simulé, avec la distance normale du globe pour chacune.
+  const FERME = [true, 9.898], PASSAGE = [true, 12.824], OUVERT = [false, 4.037];
+  let distance = 9.898;
+  const recadrer = recadreur(true), ecran = ([debout, normale]) => { distance = recadrer(debout, distance, normale) ?? distance; return distance; };
+  for (let i = 0; i < 2; i++) {
+    ecran(PASSAGE); assert.equal(ecran(OUVERT), 4.037);
+    ecran(PASSAGE); assert.equal(ecran(FERME), 9.898); // restait à 12.824 : un globe 23 % trop petit
+  }
+  distance = 3; // l'utilisateur zoome, puis la taille change un peu, sans rotation
+  assert.equal(ecran(PASSAGE), 3);
+  assert.equal(recadreur(true)(true, 9.898, 12.824), null); // sans rotation ni pliage, on ne touche à rien
+});
