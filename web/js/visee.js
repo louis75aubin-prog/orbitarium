@@ -41,12 +41,15 @@ export function capDuTelephone(q) {
   return azimut([haut[0] + camera[0], haut[1] + camera[1]]);
 }
 
+const SANS = { az: 0, haut: 0 };
+// Tourne une direction vers la droite, comme si on pivotait sur soi-même.
+const pivoter = ([x, y, z], degres) => { const c = Math.cos(degres * RAD), s = Math.sin(degres * RAD); return [x * c + y * s, y * c - x * s, z]; };
 const LENT = 25; // degrés par seconde : au-dessus, la boussole est en retard sur le gyroscope
 const LOIN = 25; // degrés d'écart : ce n'est plus du bruit, le téléphone a perdu son repère
 
 export function creerVisee() {
   let brut = null, lisse = null, quand = 0, elan = [0, 0, 0], vitesse = 0; // elan : vitesse de rotation autour de chaque axe
-  let decalage = null, lu = null, precision = null, nb = 0, perdu = 0, ecart = null;
+  let decalage = null, lu = null, precision = null, nb = 0, perdu = 0, ecart = null, fige = false;
   function boussole(m, dt) {
     if (m.absolu) { decalage = 0; lu = quand; return; } // Android compte déjà ses angles depuis le nord magnétique
     if (!Number.isFinite(m.cap) || !Number.isFinite(m.precision)) return;
@@ -57,7 +60,7 @@ export function creerVisee() {
     lu = quand;
     const mesure = m.cap - mien, e = decalage === null ? 0 : difference(mesure, decalage);
     perdu = Math.abs(e) > LOIN ? perdu + dt : 0;
-    if (decalage === null || perdu > 1) { decalage = mesure; nb = 1; perdu = 0; } else if (!perdu) decalage += e * Math.max(1 / ++nb, 1 - Math.exp(-dt / 3)); // moyenne des 3 dernières secondes
+    if (decalage === null || perdu > 1) { decalage = mesure; nb = 1; perdu = 0; fige = false; } else if (!perdu && !fige) decalage += e * Math.max(1 / ++nb, 1 - Math.exp(-dt / 3)); // moyenne des 3 dernières secondes
   }
   return {
     // m : { alpha, beta, gamma, cap, precision, absolu }. t : l'instant, en millisecondes.
@@ -74,19 +77,58 @@ export function creerVisee() {
       brut = q; quand = t;
       boussole(m, Math.min(dt, 0.1));
     },
+    // Après un calibrage, on n'écoute plus la boussole : elle déplacerait un ciel qu'on vient de poser au bon endroit. Le gyroscope suffit.
+    figer(oui) { fige = oui; },
     // Direction visée. declinaison : l’angle entre le nord magnétique et le vrai nord, en degrés. Obligatoire : l’oublier donne un cap faux de quelques degrés.
-    etat(t, declinaison) {
+    // reglage : la correction faite à la main en calibrant. ecran : de combien l'écran a tourné (0 debout, 90 ou 270 couché).
+    etat(t, declinaison, { reglage = SANS, ecran = 0 } = {}) {
       if (!lisse) return null;
-      const v = tourner(lisse, [0, 0, -1]), haut = Math.asin(Math.max(-1, Math.min(1, v[2]))) / RAD;
+      const c = Math.cos(ecran * RAD), s = Math.sin(ecran * RAD), penche = [Math.cos(reglage.haut * RAD), Math.sin(reglage.haut * RAD)];
+      const [d, h, v] = [[c, -s, 0], [s, c, 0], [0, 0, -1]].map((x) => pivoter(tourner(lisse, x), (decalage ?? 0) + declinaison + reglage.az));
+      const axes = { droite: d, dessus: h.map((x, k) => x * penche[0] - v[k] * penche[1]), devant: v.map((x, k) => x * penche[0] + h[k] * penche[1]) };
+      const haut = Math.asin(Math.max(-1, Math.min(1, axes.devant[2]))) / RAD;
       return {
-        haut, az: decalage === null || Math.abs(haut) > 87 ? null : tour(azimut(v) + decalage + declinaison), // au zénith, la direction ne veut plus rien dire
-        precision, age: lu === null ? null : (t - lu) / 1000, lisible: capDuTelephone(brut) !== null, ecart, vitesse,
+        haut, az: decalage === null || Math.abs(haut) > 87 ? null : azimut(axes.devant), // au zénith, la direction ne veut plus rien dire
+        axes: decalage === null ? null : axes, fige, precision, age: lu === null ? null : (t - lu) / 1000, lisible: capDuTelephone(brut) !== null, ecart, vitesse,
       };
     },
   };
 }
 
-const vers = ({ az, haut }) => [Math.sin(az * RAD) * Math.cos(haut * RAD), Math.cos(az * RAD) * Math.cos(haut * RAD), Math.sin(haut * RAD)];
+// --- du ciel à l'écran ---
+// axes : la droite de l'écran, le haut de l'écran et la direction visée, vus depuis le sol. focale : pixels pour un angle de 45°.
+// Donne la place à l'écran, le milieu étant (0, 0), y vers le bas. null : c'est derrière toi.
+const point = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+export function projeter({ droite, dessus, devant }, focale, v) {
+  const z = point(devant, v);
+  return z < 0.05 ? null : [focale * point(droite, v) / z, -focale * point(dessus, v) / z];
+}
+// Et l'inverse : quelle direction du ciel y a-t-il sous ce point de l'écran ?
+export function direction3D({ droite, dessus, devant }, focale, x, y) {
+  const v = devant.map((d, k) => d + (x * droite[k] - y * dessus[k]) / focale), n = longueur(v);
+  return v.map((a) => a / n);
+}
+export const angle = (a, b) => 2 * Math.asin(Math.min(1, longueur(a.map((x, k) => x - b[k])) / 2)) / RAD;
+// De quel côté tourner pour voir une direction, même derrière soi : 0 = vers le haut de l'écran, 90 = vers la droite.
+export const cote = ({ droite, dessus }, v) => tour(Math.atan2(point(droite, v), point(dessus, v)) / RAD);
+
+// Le doigt fait glisser le ciel de (dx, dy) pixels : quelle correction ajouter pour que le ciel suive le doigt ?
+export function glisser(reglage, { droite, dessus, devant }, focale, dx, dy) {
+  const plat = Math.max(0.3, Math.hypot(devant[0], devant[1])), [e, n] = [devant[1], -devant[0]].map((x) => x / Math.max(1e-6, Math.hypot(devant[0], devant[1])));
+  const cr = droite[0] * e + droite[1] * n, sr = dessus[0] * e + dessus[1] * n; // tourner vers la droite déplace la visée dans cette direction de l'écran
+  const az = -dx / (focale * plat * (Math.abs(cr) < 0.3 ? (cr < 0 ? -0.3 : 0.3) : cr)), haut = dy / focale - az * plat * sr;
+  return { az: difference(reglage.az + az / RAD, 0), haut: Math.max(-30, Math.min(30, reglage.haut + haut / RAD)) };
+}
+
+// Ce qu'on peut honnêtement annoncer, en degrés. Sans calibrage : ce que dit la boussole. Après : au moins 3°, plus 1° toutes les 5 minutes,
+// car le gyroscope glisse un peu. Ces deux nombres sont choisis avec prudence, ils n'ont pas été mesurés.
+export function erreurProbable(etat, calibre, maintenant) {
+  if (!etat?.axes) return null;
+  if (calibre && etat.fige) return { deg: 3 + (maintenant - calibre.quand) / 300000, auMoins: true };
+  return etat.precision === null ? { deg: null } : etat.precision < 0 ? null : { deg: etat.precision };
+}
+
+export const vers = ({ az, haut }) => [Math.sin(az * RAD) * Math.cos(haut * RAD), Math.cos(az * RAD) * Math.cos(haut * RAD), Math.sin(haut * RAD)];
 export function moyenne(visees) {
   const v = visees.map(vers).reduce((s, x) => s.map((a, k) => a + x[k]), [0, 0, 0]);
   return { az: azimut(v), haut: Math.asin(v[2] / longueur(v)) / RAD };

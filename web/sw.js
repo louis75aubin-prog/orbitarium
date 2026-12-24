@@ -1,6 +1,6 @@
 // Cache du site : il s'ouvre même sans connexion, avec les dernières orbites reçues.
-const COQUE = 'orbitarium-coque-2', DONNEES = 'orbitarium-donnees-1';
-const FICHIERS = ['./', 'style.css', 'passage.css', 'manifest.webmanifest', 'js/passage.js', 'js/main.js', 'js/globe.js', 'js/donnees.js', 'js/outils.js', 'js/horloge.js', 'js/feuille.js', 'js/direct.js', 'js/fiche.js', 'js/recherche.js', 'js/bases.js', 'js/temps.js', 'js/ciel.js', 'js/croisements.js', 'js/rappel.js', 'js/modeciel.js', 'js/visee.js', 'js/magnetisme.js', 'js/astres.js', 'js/calcul.js',
+const COQUE = 'orbitarium-coque-3', DONNEES = 'orbitarium-donnees-1';
+const FICHIERS = ['./', 'style.css', 'passage.css', 'manifest.webmanifest', 'js/passage.js', 'js/main.js', 'js/globe.js', 'js/donnees.js', 'js/outils.js', 'js/horloge.js', 'js/feuille.js', 'js/direct.js', 'js/fiche.js', 'js/recherche.js', 'js/bases.js', 'js/temps.js', 'js/ciel.js', 'js/croisements.js', 'js/rappel.js', 'js/modeciel.js', 'js/visee.js', 'js/magnetisme.js', 'js/astres.js', 'js/etoiles.js', 'js/scene.js', 'js/guide.js', 'js/camera.js', 'js/mesure.js', 'js/calcul.js',
   'vendor/three.js', 'vendor/satellite.js', 'images/terre-jour-petit.webp', 'images/terre-jour.webp', 'images/terre-nuit.webp', 'images/icone.svg'];
 const FRAIS_MS = 9 * 60000, DATE = 'prepare-le'; // GitHub Pages dit lui-même de garder ses fichiers 10 minutes
 

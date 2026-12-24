@@ -130,6 +130,30 @@ Piège : pourquoi ne pas lisser très fort ? L'image serait en retard. On lisse 
 Code : `erreur` dans `web/js/visee.js`.
 Piège : 10° d'erreur de direction font-ils toujours 10° dans le ciel ? Non : à 60° de hauteur, ça ne fait plus que 5°, car les directions se resserrent vers le haut.
 
+**Projection** : passer d'une direction dans le ciel à un point de l'écran.
+Code : `projeter` dans `web/js/visee.js`.
+Piège : que fait-on d'une étoile qui est derrière toi ? Le calcul la placerait à l'envers sur l'écran. On ne la dessine pas.
+
+**Angle de vue** : la largeur de monde qui tient dans une image, en degrés.
+Code : `focaleImage` dans `web/js/camera.js`.
+Piège : pourquoi un réglage à la main ? Le navigateur ne dit pas l'angle de la caméra. S'il est faux, seuls les points du milieu sont bien placés.
+
+**Calibrage** : poser le nom d'un astre sur le vrai astre, pour corriger l'erreur de la boussole.
+Code : `glisser` dans `web/js/visee.js`.
+Piège : pourquoi ne plus écouter la boussole après ? Elle continuerait à se tromper et déplacerait un ciel qu'on vient de bien poser.
+
+**Magnitude** : l'éclat d'une étoile. Plus le nombre est petit, plus elle brille.
+Code : `ETOILES` dans `web/js/etoiles.js`.
+Piège : une magnitude peut-elle être négative ? Oui : Sirius, la plus brillante de la nuit, est à -1,4.
+
+**Orbites simplifiées des planètes** : six nombres par planète, qui changent lentement, au lieu d'un calcul complet.
+Code : `vecteurs` dans `web/js/astres.js`.
+Piège : pourquoi calculer aussi l'orbite de la Terre ? On regarde les planètes depuis la Terre, donc il faut soustraire sa place.
+
+**Interpolation** : deviner les positions entre deux instants calculés.
+Code : `entre` dans `web/js/scene.js`.
+Piège : pourquoi ne pas tout calculer à chaque image ? Il faudrait refaire 17 000 calculs 60 fois par seconde. Ici, on en fait un toutes les 1 à 2 secondes, et l'écran complète.
+
 ## Les croisements
 
 **Passage rapproché** : le moment où deux satellites sont le plus près l'un de l'autre, ici à moins de 1 km.

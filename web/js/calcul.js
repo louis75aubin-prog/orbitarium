@@ -129,13 +129,41 @@ function ciel(nom, lieu, ms, mini) {
   return { liste: sortie.sort((a, b) => b[1] - a[1]), soleil: hauteurSoleil(lieu, ms) };
 }
 
-// Où sont la Lune et les étoiles repères ? Même calcul que pour un satellite : seul le point de départ change.
+// Où sont les étoiles, la Lune, les planètes et le Soleil ? Même calcul que pour un satellite : seul le point de départ change.
 function astres(lieu, ms) {
-  const g = gstime(jourJulien(ms));
-  return vecteurs(jourJulien(ms)).map(([nom, [x, y, z]]) => {
-    const a = ecfToLookAngles(lieuRad(lieu), eciToEcf({ x, y, z }, g));
-    return { nom, haut: a.elevation / RAD, az: ((a.azimuth / RAD) + 360) % 360 };
+  const g = gstime(jourJulien(ms)), l = lieuRad(lieu);
+  return vecteurs(jourJulien(ms)).map(({ v: [x, y, z], ...reste }) => {
+    const a = ecfToLookAngles(l, eciToEcf({ x, y, z }, g));
+    return { ...reste, haut: a.elevation / RAD, az: ((a.azimuth / RAD) + 360) % 360 };
   });
+}
+
+// Pour le Mode ciel : vers où regarder pour voir chaque satellite, à deux instants proches. L'écran dessine tout ce qu'il y a entre les deux.
+// Neuf nombres par satellite : son rang, sa direction maintenant (est, nord, haut), sa direction plus tard, sa distance, et 1 s'il est au soleil.
+function scene(nom, lieu, ms, pas) {
+  const recs = couches[nom], s = pas / 1000, g0 = gstime(jourJulien(ms)), g1 = gstime(jourJulien(ms + pas)), soleil = sunPos(jourJulien(ms)).rsun;
+  const l = lieuRad(lieu), o = geodeticToEcf(l), [sa, ca, so, co] = [Math.sin(l.latitude), Math.cos(l.latitude), Math.sin(l.longitude), Math.cos(l.longitude)];
+  const vers = (p, g) => {
+    const e = eciToEcf(p, g), x = e.x - o.x, y = e.y - o.y, z = e.z - o.z, d = Math.hypot(x, y, z);
+    return [(-so * x + co * y) / d, (-sa * co * x - sa * so * y + ca * z) / d, (ca * co * x + ca * so * y + sa * z) / d, d];
+  };
+  const t = [];
+  for (let k = 0; k < recs.length; k++) {
+    const r = position(recs[k], ms);
+    if (!r) continue;
+    const { position: p, velocity: v } = r, a = vers(p, g0);
+    if (a[2] < -0.01) continue; // sous l'horizon
+    const b = vers({ x: p.x + v.x * s, y: p.y + v.y * s, z: p.z + v.z * s }, g1); // en deux secondes, un satellite va presque tout droit
+    t.push(k, a[0], a[1], a[2], b[0], b[1], b[2], a[3], shadowFraction(soleil, p) < 0.5 ? 1 : 0);
+  }
+  return Float32Array.from(t);
+}
+
+// Le chemin d'un passage dans le ciel : une direction toutes les 5 secondes.
+function trajet(id, lieu, debut, fin) {
+  const rec = parId.get(id), t = [];
+  if (rec) for (let ms = debut; ms < fin + 5000; ms += 5000) { const r = regard(rec, lieu, Math.min(ms, fin)); if (r) t.push({ t: Math.min(ms, fin), haut: r.haut, az: r.az, dist: r.dist }); }
+  return t;
 }
 
 // Prochains passages. « Visible » veut dire : au moins 10° au-dessus de l'horizon,
@@ -185,7 +213,9 @@ const actions = {
   orbite: ({ id, ms }) => { const t = orbite(id, ms); return [{ id, t }, t ? [t.buffer] : []]; },
   croisement: (d) => { const r = croisement(d); return [r, r ? [r.t.buffer, r.a.buffer, r.b.buffer] : []]; },
   ciel: ({ nom, lieu, ms, mini }) => [ciel(nom, lieu, ms, mini)],
-  astres: ({ lieu, ms }) => [{ liste: astres(lieu, ms), soleil: hauteurSoleil(lieu, ms) }],
+  astres: ({ lieu, ms }) => [{ liste: astres(lieu, ms) }],
+  scene: ({ nom, lieu, ms, pas }) => { const t = scene(nom, lieu, ms, pas); return [{ nom, ms, pas, t }, [t.buffer]]; },
+  trajet: ({ id, lieu, debut, fin }) => [trajet(id, lieu, debut, fin)],
   passages: ({ ids, lieu, ms, heures, toutes }) => { const t0 = performance.now(); return [{ liste: passages(ids, lieu, ms, heures, toutes), duree: performance.now() - t0 }]; },
   etat: ({ id, ms }) => {
     const rec = parId.get(id), r = rec && position(rec, ms);

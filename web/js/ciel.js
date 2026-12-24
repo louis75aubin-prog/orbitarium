@@ -41,16 +41,23 @@ export function vueCiel(app) {
   const vue = h('div', {},
     h('h1', { id: 'c-titre' }, 'Calcul du ciel…'), h('p', { class: 'sous', id: 'c-sous' }, app.lieu.main ? `Lieu choisi : ${coord(app.lieu.lat, app.lieu.lon)}` : `Ta position : ${coord(app.lieu.lat, app.lieu.lon)}`),
     choix(app, 'Ma position', false),
+    h('h2', {}, 'Mode ciel'), h('p', { class: 'note' }, 'Lève ton téléphone : les satellites, les étoiles et les planètes s’affichent dans leur direction. Il faut autoriser les capteurs de mouvement. Rien n’est envoyé.'),
+    h('div', { class: 'boutons' }, h('button', { type: 'button', class: 'bouton fort', onclick: () => ouvrirModeCiel(app, direMode, { passages: async () => (await chercherPassages(app)).liste, nomDe, stations: STATIONS }) }, 'Ouvrir le Mode ciel')), h('p', { class: 'alerte', id: 'c-mode', role: 'status', hidden: true }),
     h('h2', {}, 'Prochain passage de la Station'), h('div', { id: 'c-station' }, carteStation('Recherche du prochain passage visible de la Station spatiale internationale…')),
     h('h2', {}, 'La carte du ciel'), dome, h('p', { class: 'note' }, 'Le ciel vu en levant la tête : le centre est juste au-dessus de toi, le bord est l’horizon, l’est est à gauche. Touche un point pour voir sa fiche.'),
-    h('h2', {}, 'Mode ciel, en essai'), h('p', { class: 'note' }, 'Ton téléphone indique la direction et la hauteur qu’il vise. Il faut autoriser ses capteurs de mouvement. Rien n’est envoyé.'),
-    h('div', { class: 'boutons' }, h('button', { type: 'button', class: 'bouton', onclick: () => ouvrirModeCiel(app, (m) => { const p = document.getElementById('c-mode'); p.textContent = m; p.hidden = !m; if (m) p.scrollIntoView({ block: 'nearest' }); }) }, 'Essayer le Mode ciel')), h('p', { class: 'alerte', id: 'c-mode', role: 'status', hidden: true }),
     h('h2', {}, 'Les plus hauts maintenant'), h('div', { class: 'groupe', id: 'c-hauts' }),
     h('h2', {}, 'Prochains passages visibles'), h('div', { id: 'c-passages' }, h('p', { class: 'note' }, 'Calcul des passages…')),
     h('h2', {}, 'Ton lieu'), h('p', { class: 'note' }, 'Il est gardé seulement dans ce navigateur, sur cet appareil. Le site n’a pas de serveur qui pourrait le recevoir.'),
     h('div', { class: 'boutons' }, h('button', { type: 'button', class: 'bouton danger', onclick: () => fixer(app, null) }, 'Effacer mon lieu')));
   setTimeout(() => { rafraichirCiel(app); listerPassages(app); }, 0);
   return vue;
+}
+
+function direMode(m) {
+  const p = document.getElementById('c-mode');
+  if (!p) return;
+  p.textContent = m; p.hidden = !m;
+  if (m) p.scrollIntoView({ block: 'nearest' });
 }
 
 let occupe = false;
@@ -128,15 +135,20 @@ function parJour(liste, faire) {
   return [...jours].map(([j, l]) => [h('h3', {}, j), h('div', { class: 'groupe' }, l.map(faire))]);
 }
 
+const nomDe = (id) => STATIONS[id] ?? brillants?.nom[brillants.id.indexOf(id)];
+// Les passages visibles des 48 prochaines heures, calculés une fois tous les quarts d'heure.
+async function chercherPassages(app) {
+  brillants ??= await preparerCalcul('brillants');
+  if (!resultat || Date.now() - resultat.fait > 900000) resultat = { fait: Date.now(), liste: (await calculer('passages', { ids: brillants.id, lieu: app.lieu, ms: Date.now(), heures: 48 })).liste };
+  return resultat;
+}
 async function listerPassages(app) {
   const zone = document.getElementById('c-passages');
   try {
-    brillants ??= await preparerCalcul('brillants');
-    const ici = app.lieu;
-    if (!resultat || Date.now() - resultat.fait > 900000) resultat = { fait: Date.now(), liste: (await calculer('passages', { ids: brillants.id, lieu: ici, ms: Date.now(), heures: 48 })).liste };
+    const ici = app.lieu, { liste } = await chercherPassages(app);
     if (!zone.isConnected || app.lieu !== ici) return;
-    const nom = (id) => STATIONS[id] ?? brillants.nom[brillants.id.indexOf(id)];
-    const stations = resultat.liste.filter((p) => STATIONS[p.id]), autres = resultat.liste.filter((p) => !STATIONS[p.id] && (bas || p.haut.haut >= 50));
+    const nom = nomDe;
+    const stations = liste.filter((p) => STATIONS[p.id]), autres = liste.filter((p) => !STATIONS[p.id] && (bas || p.haut.haut >= 50));
     prochaineStation(stations);
     zone.replaceChildren(
       ...(stations.length ? parJour(stations, (p) => ligneRappel(app, p, nom(p.id))).flat() : [h('p', { class: 'note' }, 'Aucune station spatiale habitée visible dans les 48 heures.')]),

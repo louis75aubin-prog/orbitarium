@@ -117,11 +117,11 @@ test('nord magnétique : mêmes valeurs que la NOAA', () => {
   for (const [lat, lon, an, d] of T.declinaison) pres(declinaison(lat, lon, Date.UTC(Math.floor(an), 0, 1) + (an % 1) * 365.25 * 86400000), d, 0.01, `${lat}, ${lon}`);
 });
 
-test('Lune à 0,5° près et étoiles à 0,1° près, comme astropy', () => {
+test('Lune à 0,5° près, étoiles, planètes et Soleil à 0,1° près, comme astropy', () => {
   for (const { lat, lon, ms, attendu } of T.ciel) {
-    const [{ liste }] = actions.astres({ lieu: { lat, lon }, ms });
-    assert.equal(liste.length, Object.keys(attendu).length);
-    for (const a of liste) { const [haut, az] = attendu[a.nom], e = erreur(a, { haut, az }).ciel; assert.ok(e < (a.nom === 'Lune' ? 0.5 : 0.1), `${a.nom} : ${e}°`); }
+    const [{ liste }] = actions.astres({ lieu: { lat, lon }, ms }), nommes = liste.filter((a) => a.nom);
+    assert.equal(nommes.length, Object.keys(attendu).length); assert.ok(nommes.length > 40);
+    for (const a of nommes) { const [haut, az] = attendu[a.nom], e = erreur(a, { haut, az }).ciel; assert.ok(e < (a.nom === 'Lune' ? 0.5 : 0.1), `${a.nom} : ${e}°`); }
   }
 });
 
@@ -134,5 +134,6 @@ test('l’écran corrige toujours le nord', () => {
   const v = creerVisee(); jouer(v, 1, () => iphone(100, -40));
   pres(v.etat(1000, 2.1).az, 102.1, 0.1); assert.ok(Number.isNaN(v.etat(1000).az)); // correction oubliée : pas de cap du tout, plutôt qu’un cap faux
   const code = readFileSync(new URL('../web/js/modeciel.js', import.meta.url), 'utf8'), combien = (x) => code.split(x).length - 1;
-  assert.ok(combien('visee.etat(') >= 3); assert.equal(combien('visee.etat('), combien('visee.etat(performance.now(), nord)'));
+  assert.ok(combien('visee.etat(') >= 2); assert.equal(combien('visee.etat('), combien('visee.etat(performance.now(), nord'));
+  assert.ok(!readFileSync(new URL('../web/js/mesure.js', import.meta.url), 'utf8').includes('.etat(')); // la page Précision passe par le Mode ciel
 });

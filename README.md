@@ -14,7 +14,7 @@ En haut de l'écran, « Espace | Mer » passe à [Panoptès](https://github.com/
 | Bases | 45 lieux de lancement. Toucher une base montre ses tirs, ses fusées et ce qui tourne encore. |
 | Histoire | La frise de 1957 à aujourd'hui. Les bases s'allument à chaque tir, en rouge s'il est raté. |
 | Croisements | Les satellites actifs qui vont passer à moins de 1 km l'un de l'autre dans les 3 prochains jours : liste, compte à rebours, et scène 3D à la bonne échelle. |
-| Mon ciel | Les satellites au-dessus de toi et les passages visibles des 48 prochaines heures (72 heures pour un satellite choisi). Un bouton ajoute le prochain passage de la Station spatiale à ton calendrier, avec une alerte 10 minutes avant ; une cloche fait pareil pour les autres. Le « Mode ciel » est en essai : il montre la direction et la hauteur visées par le téléphone. |
+| Mon ciel | Les satellites au-dessus de toi et les passages visibles des 48 prochaines heures (72 heures pour un satellite choisi). Un bouton ajoute le prochain passage de la Station spatiale à ton calendrier, avec une alerte 10 minutes avant ; une cloche fait pareil pour les autres. Le « Mode ciel » montre les satellites, les étoiles et les planètes dans la direction du téléphone. |
 
 ## Le lancer chez soi
 
@@ -43,7 +43,7 @@ Ajouter `?mesure` à l'adresse affiche les images par seconde, le temps de calcu
 - `web/js/calcul.js` calcule les positions dans un fil séparé, pour que l'écran ne se bloque pas.
 - `web/js/globe.js` dessine avec la carte graphique. `main.js` relie le tout.
 - `web/js/` contient ensuite un fichier par écran : `direct.js`, `bases.js`, `temps.js`, `croisements.js`, `ciel.js`, `fiche.js`, `recherche.js`. `rappel.js` fabrique l'événement de calendrier.
-- `web/js/modeciel.js` est l'écran du Mode ciel. `visee.js` calcule où pointe le téléphone, `magnetisme.js` corrige le nord, `astres.js` place la Lune et 16 étoiles.
+- `web/js/modeciel.js` est l'écran du Mode ciel. `visee.js` calcule où pointe le téléphone, `magnetisme.js` corrige le nord, `astres.js` place le Soleil, la Lune, 5 planètes et les 288 étoiles de `etoiles.js`. `scene.js` dessine, `guide.js` choisit le passage à montrer, `camera.js` allume et coupe la caméra, `mesure.js` mesure l'erreur.
 - `web/js/passage.js` et `web/passage.css` font le sélecteur « Espace | Mer » et la transition. **Ces deux fichiers sont les mêmes dans le dépôt de Panoptès** : une modification se recopie là-bas, et `tests/test_passage.py` échoue si on l'oublie.
 - `web/sw.js` garde le site en mémoire pour l'ouvrir vite et sans connexion.
 - [GLOSSAIRE.md](GLOSSAIRE.md) explique les mots techniques.
@@ -101,23 +101,39 @@ Le calcul est donc juste, mais ses données ne le sont qu'à peu près : avec de
 
 Pour refaire la comparaison : `python3 -m outils.valider` (le mode d'emploi est en haut du fichier). Il faut des orbites et un fichier SOCRATES du même jour.
 
-## Mode ciel (étape 1 : les capteurs)
+## Mode ciel
 
-Dans « Mon ciel », le bouton « Essayer le Mode ciel » affiche en grand la direction et la hauteur visées par le dos du téléphone.
+Dans « Mon ciel », le bouton « Ouvrir le Mode ciel » remplit l'écran : on lève le téléphone, et l'horizon, les étoiles, la Lune, les planètes et les satellites s'affichent dans leur direction.
+
+- **Par défaut**, seulement les satellites visibles à l'œil nu et les deux stations. « Les autres » ajoute tous les satellites actifs, en petits points.
+- **Viser** un satellite affiche son nom. **Appuyer** dessus ouvre sa fiche.
+- **Guide-moi** choisit le prochain passage visible qui monte à 30° ou plus (ou celui d'une station) : une flèche, un geste à faire et un compte à rebours. S'il n'y en a pas, il prend le premier venu.
+- **Calibrer** : on cache la Lune, une planète ou une étoile derrière le milieu de l'écran, on touche son nom, on fait glisser le ciel si besoin. La correction est gardée jusqu'à la fermeture de la page. Jamais le Soleil : il n'est pas dans la liste, et un avertissement s'affiche quand on s'en approche à moins de 25°.
+- **Caméra**, en option : son image passe derrière les points, avec un réglage de l'angle de vue. Rien n'est enregistré ni envoyé.
+
+Comment ça marche :
 
 - **Orientation** : les trois angles du téléphone sont transformés en quaternion, sinon ils sautent quand il est vertical.
-- **Boussole et gyroscope** : quand la caméra vise au-dessus de l'horizon, la boussole de l'iPhone peut donner la direction opposée. Le site la lit donc seulement quand on tient le téléphone comme pour lire. Quand on le lève, le gyroscope prend le relais.
+- **Boussole et gyroscope** : quand la caméra vise au-dessus de l'horizon, la boussole de l'iPhone peut donner la direction opposée. Le site la lit donc seulement quand on tient le téléphone comme pour lire. Quand on le lève, le gyroscope prend le relais. Après un calibrage, la boussole n'est plus écoutée.
 - **Nord** : la boussole montre le nord magnétique. Le modèle WMM2025 donne la correction (environ +2° à Paris), calculée dans le téléphone. Il est valable jusqu'à fin 2029.
-- **Capteurs** : allumés après un appui sur le bouton, coupés dès qu'on quitte l'écran ou l'appli.
+- **Fluidité** : le fil de calcul donne deux directions par satellite, à 2 secondes d'écart. L'écran dessine tout ce qu'il y a entre les deux.
+- **Capteurs et caméra** : allumés après un appui sur un bouton, coupés dès qu'on quitte l'écran ou l'appli.
 
 | Vérifié sur ordinateur, avec un faux téléphone | Résultat |
 | --- | --- |
 | Nord magnétique, contre les 12 valeurs de contrôle de la NOAA | identique, au dernier chiffre près |
-| Étoiles et Lune, contre la bibliothèque astropy | moins de 0,1° et moins de 0,5° |
+| Étoiles, planètes et Soleil, contre la bibliothèque astropy | moins de 0,1° |
+| Lune, contre astropy | moins de 0,5° |
+| Direction des satellites, contre la carte du ciel du site | moins de 0,01° |
 | Retard de l'affichage | 6 à 53 millisecondes, soit environ un demi-degré |
 | Tremblement de la main (9 fois par seconde) | réduit à 22 % |
+| Images par seconde, simulateur d'iPhone sur un Mac | 60. Avec une fausse caméra : 58 à 59. Depuis l'icône de l'écran d'accueil, juste après l'ouverture : 54 à 57 |
 
-**Erreur sur un vrai iPhone, avec 5 repères : pas encore mesurée.** L'écran d'essai sait la mesurer sur la Lune et les étoiles, et copier le résultat.
+Essai sur 5 repères avec un **faux** téléphone, dont la boussole se trompe exprès de 8° et dont le gyroscope est parfait : l'écart moyen dans le ciel est de 6,5° avant calibrage (Saturne, Véga, Capella, Altaïr, Aldébaran), et de 0,3° après un calibrage sur Saturne (Véga, Capella, Altaïr, Aldébaran, Deneb). Cela montre que les calculs et l'outil de mesure sont justes. Un vrai téléphone fera moins bien.
+
+**Erreur sur un vrai iPhone, avec 5 repères : pas encore mesurée.** Pour la mesurer : toucher « Erreur probable » en haut de l'écran, viser 5 astres, puis « Copier ».
+
+L'erreur affichée n'est pas une garantie. Sans calibrage, c'est celle qu'annonce le téléphone. Après un calibrage, l'écran écrit « au moins ± 3° », plus 1° toutes les 5 minutes : ces deux nombres sont choisis avec prudence, ils n'ont pas été mesurés.
 
 ## Sources et licences
 
@@ -128,7 +144,8 @@ Dans « Mon ciel », le bouton « Essayer le Mode ciel » affiche en grand la di
 | [SOCRATES](https://celestrak.org/SOCRATES/), CelesTrak | Rien sur le site : sert à vérifier nos passages rapprochés | Même règlement que CelesTrak |
 | NASA Blue Marble et Black Marble | Images de la Terre | Utilisation libre, source citée |
 | [WMM2025](https://www.ncei.noaa.gov/products/world-magnetic-model), NOAA et British Geological Survey | Écart entre le nord magnétique et le vrai nord | Domaine public |
-| Catalogue Hipparcos (ESA) | Place de 16 étoiles brillantes | Source citée |
+| [Catalogue Hipparcos](https://www.cosmos.esa.int/web/hipparcos) (ESA) | Place et éclat de 288 étoiles brillantes | Source citée |
+| [Orbites simplifiées des planètes](https://ssd.jpl.nasa.gov/planets/approx_pos.html) (NASA, JPL) | Place de Mercure, Vénus, Mars, Jupiter et Saturne, de 1800 à 2050 | Source citée |
 | [three.js](https://threejs.org) et [satellite.js](https://github.com/shashwatak/satellite-js) | Dessin 3D et mécanique orbitale | MIT, copiés dans `web/vendor` |
 
 Le site lit uniquement ses propres fichiers : les visiteurs ne contactent jamais CelesTrak ni GCAT.
@@ -147,7 +164,7 @@ Le site lit uniquement ses propres fichiers : les visiteurs ne contactent jamais
 - **Passé** : dates, altitude et inclinaison viennent de GCAT, mais la place sur l'orbite est tirée au sort. L'écran l'écrit.
 - **Passages rapprochés** : satellites actifs entre eux seulement, sans les débris. Plus le passage est loin dans le temps, moins la distance est sûre.
 - **Passages visibles** : pour les objets que CelesTrak classe comme brillants. La météo et les immeubles ne comptent pas.
-- **Mode ciel** : une boussole de téléphone peut se tromper de 10° ou plus, surtout près du métal. L'écran affiche l'erreur annoncée par le téléphone.
+- **Mode ciel** : une boussole de téléphone peut se tromper de 10° ou plus, surtout près du métal. Le calibrage corrige une grande partie de cette erreur, pas toute. L'angle de vue de la caméra (67° au départ) est une valeur courante, à ajuster : le navigateur ne donne pas la vraie.
 - **Position de l'utilisateur** : gardée dans le navigateur, jamais envoyée. Une règle de sécurité de la page (`connect-src 'self'`) empêche tout envoi vers un autre site.
 - **Géolocalisation** : les navigateurs ne l'autorisent que sur une adresse en `https` ou sur `localhost`.
 
