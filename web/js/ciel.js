@@ -4,6 +4,7 @@ import { calculer, preparerCalcul } from './donnees.js';
 import { horloge } from './horloge.js';
 import { entete } from './feuille.js';
 import { AVANCE, tropTard, ajouterAuCalendrier } from './rappel.js';
+import { ouvrirModeCiel } from './modeciel.js';
 
 const CLE = 'orbitarium.lieu';
 const COURT = 8; // passages montrés avant « Voir les suivants »
@@ -42,6 +43,8 @@ export function vueCiel(app) {
     choix(app, 'Ma position', false),
     h('h2', {}, 'Prochain passage de la Station'), h('div', { id: 'c-station' }, carteStation('Recherche du prochain passage visible de la Station spatiale internationale…')),
     h('h2', {}, 'La carte du ciel'), dome, h('p', { class: 'note' }, 'Le ciel vu en levant la tête : le centre est juste au-dessus de toi, le bord est l’horizon, l’est est à gauche. Touche un point pour voir sa fiche.'),
+    h('h2', {}, 'Mode ciel, en essai'), h('p', { class: 'note' }, 'Ton téléphone indique la direction et la hauteur qu’il vise. Il faut autoriser ses capteurs de mouvement. Rien n’est envoyé.'),
+    h('div', { class: 'boutons' }, h('button', { type: 'button', class: 'bouton', onclick: () => ouvrirModeCiel(app, (m) => { const p = document.getElementById('c-mode'); p.textContent = m; p.hidden = !m; if (m) p.scrollIntoView({ block: 'nearest' }); }) }, 'Essayer le Mode ciel')), h('p', { class: 'alerte', id: 'c-mode', role: 'status', hidden: true }),
     h('h2', {}, 'Les plus hauts maintenant'), h('div', { class: 'groupe', id: 'c-hauts' }),
     h('h2', {}, 'Prochains passages visibles'), h('div', { id: 'c-passages' }, h('p', { class: 'note' }, 'Calcul des passages…')),
     h('h2', {}, 'Ton lieu'), h('p', { class: 'note' }, 'Il est gardé seulement dans ce navigateur, sur cet appareil. Le site n’a pas de serveur qui pourrait le recevoir.'),

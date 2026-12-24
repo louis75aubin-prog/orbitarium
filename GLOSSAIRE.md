@@ -106,6 +106,30 @@ Piège : pourquoi pas une vraie notification du site ? Il faudrait un serveur po
 Code : `heureUtc` dans `web/js/rappel.js`.
 Piège : pourquoi le fichier dit 05:41 quand le passage est à 06:41 ? En hiver, la France a une heure d'avance sur UTC. Le calendrier fait la conversion.
 
+**Quaternion** : quatre nombres qui décrivent comment un objet est tourné, sans jamais sauter.
+Code : `quaternion` dans `web/js/visee.js`.
+Piège : pourquoi ne pas garder les trois angles du téléphone ? Quand il est vertical, deux des trois angles tournent autour du même axe : ils sautent alors qu'on a à peine bougé.
+
+**Déclinaison magnétique** : l'angle entre le nord de la boussole et le vrai nord.
+Code : `declinaison` dans `web/js/magnetisme.js`.
+Piège : est-ce le même angle partout ? Non : environ 2° à Paris, plus de 20° à certains endroits, et il change un peu chaque année.
+
+**Gyroscope** : le capteur qui sent les rotations. Il est rapide et précis, mais il ne sait pas où est le nord.
+Code : `creerVisee` dans `web/js/visee.js`.
+Piège : pourquoi garder la boussole, alors ? Elle donne le nord au départ. Le gyroscope suit ensuite les mouvements.
+
+**Boussole inversée** : au-dessus de l'horizon, le haut du téléphone part derrière toi, et le cap peut donner la direction opposée.
+Code : `capDuTelephone` dans `web/js/visee.js`.
+Piège : comment l'éviter ? On ne lit la boussole que si le haut du téléphone et sa caméra regardent du même côté.
+
+**Lissage** : effacer les petits tremblements en faisant une moyenne avec les instants d'avant.
+Code : `melanger` dans `web/js/visee.js`.
+Piège : pourquoi ne pas lisser très fort ? L'image serait en retard. On lisse donc beaucoup à l'arrêt, et peu quand le téléphone tourne vite.
+
+**Repère** : un point dont on connaît la vraie place, ici la Lune ou une étoile, pour mesurer l'erreur.
+Code : `erreur` dans `web/js/visee.js`.
+Piège : 10° d'erreur de direction font-ils toujours 10° dans le ciel ? Non : à 60° de hauteur, ça ne fait plus que 5°, car les directions se resserrent vers le haut.
+
 ## Les croisements
 
 **Passage rapproché** : le moment où deux satellites sont le plus près l'un de l'autre, ici à moins de 1 km.

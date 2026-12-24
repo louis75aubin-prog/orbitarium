@@ -1,6 +1,7 @@
 // Fil de calcul séparé : il fait toute la mécanique orbitale pour que l'écran reste fluide.
 // Le fil principal lui envoie des messages {quoi, ...} et reçoit des tableaux de nombres.
 import { json2satrec, sgp4, gstime, geodeticToEcf, eciToEcf, ecfToLookAngles, sunPos, shadowFraction } from '../vendor/satellite.js';
+import { vecteurs } from './astres.js';
 
 const RAYON = 6378.137; // km, l'unité de longueur du globe
 const RAD = Math.PI / 180;
@@ -128,6 +129,15 @@ function ciel(nom, lieu, ms, mini) {
   return { liste: sortie.sort((a, b) => b[1] - a[1]), soleil: hauteurSoleil(lieu, ms) };
 }
 
+// Où sont la Lune et les étoiles repères ? Même calcul que pour un satellite : seul le point de départ change.
+function astres(lieu, ms) {
+  const g = gstime(jourJulien(ms));
+  return vecteurs(jourJulien(ms)).map(([nom, [x, y, z]]) => {
+    const a = ecfToLookAngles(lieuRad(lieu), eciToEcf({ x, y, z }, g));
+    return { nom, haut: a.elevation / RAD, az: ((a.azimuth / RAD) + 360) % 360 };
+  });
+}
+
 // Prochains passages. « Visible » veut dire : au moins 10° au-dessus de l'horizon,
 // ciel sombre (Soleil 6° sous l'horizon) et satellite encore éclairé par le Soleil.
 const MINI = 10, NUIT = -6;
@@ -175,6 +185,7 @@ const actions = {
   orbite: ({ id, ms }) => { const t = orbite(id, ms); return [{ id, t }, t ? [t.buffer] : []]; },
   croisement: (d) => { const r = croisement(d); return [r, r ? [r.t.buffer, r.a.buffer, r.b.buffer] : []]; },
   ciel: ({ nom, lieu, ms, mini }) => [ciel(nom, lieu, ms, mini)],
+  astres: ({ lieu, ms }) => [{ liste: astres(lieu, ms), soleil: hauteurSoleil(lieu, ms) }],
   passages: ({ ids, lieu, ms, heures, toutes }) => { const t0 = performance.now(); return [{ liste: passages(ids, lieu, ms, heures, toutes), duree: performance.now() - t0 }]; },
   etat: ({ id, ms }) => {
     const rec = parId.get(id), r = rec && position(rec, ms);

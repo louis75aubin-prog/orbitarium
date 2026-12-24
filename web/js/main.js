@@ -238,6 +238,7 @@ let avantImage = performance.now(), seconde = 0, tours = 0, debutTours = 0, trav
 const pauses = []; // [moment, durée] des 5 dernières secondes, seulement avec ?mesure
 function image(t) {
   requestAnimationFrame(image);
+  if (app.modeCiel) { avantImage = debutTours = t; tours = 0; return; } // le Mode ciel couvre tout : inutile de dessiner le globe
   const dt = Math.min(0.1, Math.max(0, (t - avantImage) / 1000)), ms = horloge.maintenant(), passe = app.vue === 'temps' && frise.pret;
   if (app.mesure) { pauses.push([t, t - avantImage]); while (t - pauses[0][0] > 5000) pauses.shift(); }
   avantImage = t;

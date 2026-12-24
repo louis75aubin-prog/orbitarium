@@ -197,6 +197,37 @@ a.bouton { display: inline-flex; align-items: center; text-decoration: none; }
 /* --- mon ciel --- */
 .dome { display: block; width: min(100%, 340px); aspect-ratio: 1; margin: 12px auto 0; touch-action: manipulation; cursor: pointer; }
 
+/* --- mode ciel : toujours sombre, pour ne pas éblouir la nuit --- */
+.mode {
+  color-scheme: dark; --fond: #1c1c1e; --fond-2: #1c1c1e; --fond-3: #3a3a3c; --texte: #fff; --texte-2: rgb(235 235 245 / .6); --texte-3: rgb(235 235 245 / .3); --trait: rgb(84 84 88 / .6);
+  --bleu: #409cff; --teinte: rgb(10 132 255 / .15); --rouge: #ff6961; --teinte-rouge: rgb(255 69 58 / .15); --alerte: #3b2f16; --alerte-texte: #ffe0a6;
+  position: fixed; z-index: 200; inset: 0; display: flex; flex-direction: column; background: var(--ciel); color: var(--texte); user-select: none; -webkit-user-select: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+.mode-tete { flex: none; display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 4px 16px 0; }
+.mode-tete h1 { font-size: 17px; font-weight: 600; } .mode-tete small { margin-left: 8px; color: var(--texte-2); font-size: 13px; font-weight: 400; }
+.mode-tete .fermer { margin: 0 -6px 0 0; }
+.mode-corps { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 16px calc(24px + env(safe-area-inset-bottom)); }
+.mode-visee { text-align: center; }
+.mode-nom { margin-top: 8px; color: var(--texte-2); font-size: 15px; }
+.mode-grand { font-size: 88px; line-height: 1; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.mode-mot { font-size: 22px; line-height: 1.2; min-height: 27px; }
+.mode-regle { display: block; width: 100%; height: 44px; margin: 12px 0; }
+.mode-etat { display: flex; gap: 12px; margin-top: 20px; padding: 12px 16px; border-radius: var(--rayon-liste); background: var(--fond-2); }
+.mode-etat p { min-height: 36px; color: var(--texte-2); font-size: 13px; }
+.mode-pastille { flex: none; width: 12px; height: 12px; margin-top: 5px; border-radius: 50%; background: #8e8e93; }
+.mode-pastille[data-ton="vert"] { background: #30d158; } .mode-pastille[data-ton="orange"] { background: #ff9f0a; } .mode-pastille[data-ton="rouge"] { background: #ff453a; }
+.mode-compte { position: absolute; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); padding: 16px; border-radius: var(--rayon-m); background: #fff; color: #000; font-size: 22px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.mode h2 + .note { margin: 0 0 12px; }
+.mode .ligne:disabled { opacity: .5; }
+.mode .ligne .val { flex: none; } .mode button.ligne .val { color: var(--bleu); font-weight: 600; }
+.mode summary { min-height: 44px; margin-top: 16px; padding: 12px 0; color: var(--bleu); font-size: 15px; cursor: pointer; }
+.mode .faits dt { max-width: 60%; font-size: 15px; } .mode .faits dd { font-size: 15px; font-variant-numeric: tabular-nums; }
+@media (orientation: landscape) and (max-height: 480px) {
+  .mode-corps { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; overflow: hidden; padding-bottom: 0; }
+  .mode-corps > section { overflow: auto; overscroll-behavior: contain; padding-bottom: 24px; } .mode-grand { font-size: 64px; } .mode-regle { margin: 4px 0; } .mode-etat { margin-top: 0; }
+}
+
 .sans-js { position: fixed; inset: 40% 20px auto; text-align: center; color: #fff; }
 
 @media (hover: hover) { /* souris ou pavé tactile */

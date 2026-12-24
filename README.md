@@ -14,7 +14,7 @@ En haut de l'écran, « Espace | Mer » passe à [Panoptès](https://github.com/
 | Bases | 45 lieux de lancement. Toucher une base montre ses tirs, ses fusées et ce qui tourne encore. |
 | Histoire | La frise de 1957 à aujourd'hui. Les bases s'allument à chaque tir, en rouge s'il est raté. |
 | Croisements | Les satellites actifs qui vont passer à moins de 1 km l'un de l'autre dans les 3 prochains jours : liste, compte à rebours, et scène 3D à la bonne échelle. |
-| Mon ciel | Les satellites au-dessus de toi et les passages visibles des 48 prochaines heures (72 heures pour un satellite choisi). Un bouton ajoute le prochain passage de la Station spatiale à ton calendrier, avec une alerte 10 minutes avant ; une cloche fait pareil pour les autres. |
+| Mon ciel | Les satellites au-dessus de toi et les passages visibles des 48 prochaines heures (72 heures pour un satellite choisi). Un bouton ajoute le prochain passage de la Station spatiale à ton calendrier, avec une alerte 10 minutes avant ; une cloche fait pareil pour les autres. Le « Mode ciel » est en essai : il montre la direction et la hauteur visées par le téléphone. |
 
 ## Le lancer chez soi
 
@@ -33,7 +33,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # numpy, sc
 .venv/bin/python -m outils.rapprochements --heures 24                # écrit donnees/croisements.json
 ```
 
-Tests : `python3 -m unittest` et `node --test tests/calcul.test.mjs`. Ceux du calcul des passages demandent les bibliothèques ci-dessus : `.venv/bin/python -m unittest`. Aucun test ne contacte les serveurs des catalogues.
+Tests : `python3 -m unittest` et `node --test tests/*.mjs`. Ceux du calcul des passages demandent les bibliothèques ci-dessus : `.venv/bin/python -m unittest`. Aucun test ne contacte les serveurs des catalogues.
 Ajouter `?mesure` à l'adresse affiche les images par seconde, le temps de calcul, la plus longue pause et les étapes de l'ouverture.
 
 ## Comment c'est rangé
@@ -43,6 +43,7 @@ Ajouter `?mesure` à l'adresse affiche les images par seconde, le temps de calcu
 - `web/js/calcul.js` calcule les positions dans un fil séparé, pour que l'écran ne se bloque pas.
 - `web/js/globe.js` dessine avec la carte graphique. `main.js` relie le tout.
 - `web/js/` contient ensuite un fichier par écran : `direct.js`, `bases.js`, `temps.js`, `croisements.js`, `ciel.js`, `fiche.js`, `recherche.js`. `rappel.js` fabrique l'événement de calendrier.
+- `web/js/modeciel.js` est l'écran du Mode ciel. `visee.js` calcule où pointe le téléphone, `magnetisme.js` corrige le nord, `astres.js` place la Lune et 16 étoiles.
 - `web/js/passage.js` et `web/passage.css` font le sélecteur « Espace | Mer » et la transition. **Ces deux fichiers sont les mêmes dans le dépôt de Panoptès** : une modification se recopie là-bas, et `tests/test_passage.py` échoue si on l'oublie.
 - `web/sw.js` garde le site en mémoire pour l'ouvrir vite et sans connexion.
 - [GLOSSAIRE.md](GLOSSAIRE.md) explique les mots techniques.
@@ -100,6 +101,24 @@ Le calcul est donc juste, mais ses données ne le sont qu'à peu près : avec de
 
 Pour refaire la comparaison : `python3 -m outils.valider` (le mode d'emploi est en haut du fichier). Il faut des orbites et un fichier SOCRATES du même jour.
 
+## Mode ciel (étape 1 : les capteurs)
+
+Dans « Mon ciel », le bouton « Essayer le Mode ciel » affiche en grand la direction et la hauteur visées par le dos du téléphone.
+
+- **Orientation** : les trois angles du téléphone sont transformés en quaternion, sinon ils sautent quand il est vertical.
+- **Boussole et gyroscope** : quand la caméra vise au-dessus de l'horizon, la boussole de l'iPhone peut donner la direction opposée. Le site la lit donc seulement quand on tient le téléphone comme pour lire. Quand on le lève, le gyroscope prend le relais.
+- **Nord** : la boussole montre le nord magnétique. Le modèle WMM2025 donne la correction (environ +2° à Paris), calculée dans le téléphone. Il est valable jusqu'à fin 2029.
+- **Capteurs** : allumés après un appui sur le bouton, coupés dès qu'on quitte l'écran ou l'appli.
+
+| Vérifié sur ordinateur, avec un faux téléphone | Résultat |
+| --- | --- |
+| Nord magnétique, contre les 12 valeurs de contrôle de la NOAA | identique, au dernier chiffre près |
+| Étoiles et Lune, contre la bibliothèque astropy | moins de 0,1° et moins de 0,5° |
+| Retard de l'affichage | 6 à 53 millisecondes, soit environ un demi-degré |
+| Tremblement de la main (9 fois par seconde) | réduit à 22 % |
+
+**Erreur sur un vrai iPhone, avec 5 repères : pas encore mesurée.** L'écran d'essai sait la mesurer sur la Lune et les étoiles, et copier le résultat.
+
 ## Sources et licences
 
 | Source | Ce qu'on y prend | Droits |
@@ -108,6 +127,8 @@ Pour refaire la comparaison : `python3 -m outils.valider` (le mode d'emploi est 
 | [GCAT](https://planet4589.org/space/gcat), Jonathan McDowell | Rôles, fusées, bases, missions, propriétaires, histoire | CC-BY 4.0. Citation demandée : « data from GCAT (J. McDowell, planet4589.org/space/gcat) ». Textes traduits et bases regroupées ici. |
 | [SOCRATES](https://celestrak.org/SOCRATES/), CelesTrak | Rien sur le site : sert à vérifier nos passages rapprochés | Même règlement que CelesTrak |
 | NASA Blue Marble et Black Marble | Images de la Terre | Utilisation libre, source citée |
+| [WMM2025](https://www.ncei.noaa.gov/products/world-magnetic-model), NOAA et British Geological Survey | Écart entre le nord magnétique et le vrai nord | Domaine public |
+| Catalogue Hipparcos (ESA) | Place de 16 étoiles brillantes | Source citée |
 | [three.js](https://threejs.org) et [satellite.js](https://github.com/shashwatak/satellite-js) | Dessin 3D et mécanique orbitale | MIT, copiés dans `web/vendor` |
 
 Le site lit uniquement ses propres fichiers : les visiteurs ne contactent jamais CelesTrak ni GCAT.
@@ -126,6 +147,7 @@ Le site lit uniquement ses propres fichiers : les visiteurs ne contactent jamais
 - **Passé** : dates, altitude et inclinaison viennent de GCAT, mais la place sur l'orbite est tirée au sort. L'écran l'écrit.
 - **Passages rapprochés** : satellites actifs entre eux seulement, sans les débris. Plus le passage est loin dans le temps, moins la distance est sûre.
 - **Passages visibles** : pour les objets que CelesTrak classe comme brillants. La météo et les immeubles ne comptent pas.
+- **Mode ciel** : une boussole de téléphone peut se tromper de 10° ou plus, surtout près du métal. L'écran affiche l'erreur annoncée par le téléphone.
 - **Position de l'utilisateur** : gardée dans le navigateur, jamais envoyée. Une règle de sécurité de la page (`connect-src 'self'`) empêche tout envoi vers un autre site.
 - **Géolocalisation** : les navigateurs ne l'autorisent que sur une adresse en `https` ou sur `localhost`.
 
