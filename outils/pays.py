@@ -14,4 +14,4 @@ NP=Népal;KW=Koweït;CSSR=Tchécoslovaquie;CSFR=Tchécoslovaquie;I-RASC=Rascom (
 IE=Irlande;BD=Bangladesh;AO=Angola;KE=Kenya;BT=Bhoutan;ET=Éthiopie;PY=Paraguay;TN=Tunisie;AM=Arménie;ZW=Zimbabwe
 DJ=Djibouti;BO=Bolivie;PG=Papouasie-Nouvelle-Guinée;LA=Laos;LV=Lettonie;GH=Ghana;CR=Costa Rica;JO=Jordanie
 LK=Sri Lanka;SD=Soudan;GT=Guatemala;MYM=Birmanie;MD=Moldavie;UG=Ouganda;SN=Sénégal;OM=Oman;HR=Croatie;BW=Botswana
-BH=Bahreïn;SB=Îles Salomon;ME=Monténégro;ESIB=Îles Baléares""".replace("\n", ";").split(";"))
+BH=Bahreïn;SB=Îles Salomon;ME=Monténégro;ESIB=Espagne""".replace("\n", ";").split(";"))

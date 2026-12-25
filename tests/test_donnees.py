@@ -2,6 +2,7 @@
 import contextlib
 import io
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,6 +10,7 @@ from pathlib import Path
 from outils import telecharger as t
 from outils.construire import comparer, resultat
 from outils.gcat import date_fr, iso_jour, lire_date, numero_jour
+from outils.pays import PAYS
 from outils.roles import CATEGORIES, ROLES, lire_role
 
 WEB = Path(__file__).resolve().parent.parent / "web" / "donnees"
@@ -151,6 +153,18 @@ class Resultat(unittest.TestCase):
         self.assertEqual(self.bases[sat(1778)["lancement"]["base"]]["nom"], "Hammaguir")
         for numero in (5, 1778):  # Vanguard 1 et Astérix tournent encore
             self.assertIn(numero, self.autres["id"])
+
+    def test_les_baleares_sont_en_espagne(self):
+        self.assertEqual(PAYS["ESIB"], "Espagne")
+        self.assertIn("Espagne", self.meta["pays"])
+        self.assertNotIn("Îles Baléares", self.meta["pays"])
+        self.assertEqual(len(self.meta["pays"]), len(set(self.meta["pays"])))
+
+    def test_sur_grand_ecran_les_resultats_passent_au_dessus_des_onglets(self):
+        style = (WEB.parent / "style.css").read_text("utf-8")
+        telephone, large = style.split("@media (min-width: 900px) and (min-height: 481px) {")
+        niveau = lambda texte, nom: int(re.search(rf"\.{nom} {{[^}}]*z-index: (\d+)", texte)[1])
+        self.assertGreater(niveau(large, "outils"), niveau(telephone, "onglets"))
 
 
 if __name__ == "__main__":
