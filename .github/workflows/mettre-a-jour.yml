@@ -1,9 +1,12 @@
-# Refait les données deux fois par jour et publie le site sur GitHub Pages. Gratuit pour un dépôt public.
+# Refait les données et publie le site sur GitHub Pages. Gratuit pour un dépôt public.
+# Toutes les demi-heures, un premier travail de quelques secondes regarde s'il y a une raison de publier :
+# la liste des décollages a plus de 2 h 30, ou un tir est tout proche. Sinon, rien n'est téléchargé ni publié.
+# GitHub lance souvent ces rendez-vous en retard : le site affiche donc toujours l'heure de la liste.
 # À activer une fois : Settings > Pages > Source : « GitHub Actions ».
 name: Mettre à jour et publier
 on:
   schedule:
-    - cron: "23 5,17 * * *"
+    - cron: "7,37 * * * *"
   push:
     branches: [main]
   workflow_dispatch:
@@ -11,11 +14,30 @@ permissions:
   contents: read
   pages: write
   id-token: write
-concurrency:
-  group: publication
-  cancel-in-progress: false
 jobs:
+  utile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      utile: ${{ steps.reponse.outputs.utile }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            donnees/decollages.json
+            donnees/nouveaux.json
+          key: suivi-lecture
+          restore-keys: suivi-
+      - id: reponse
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then python3 -m outils.decollages --utile; else echo utile=oui; fi | tee -a "$GITHUB_OUTPUT"
   publier:
+    needs: utile
+    if: needs.utile.outputs.utile == 'oui'
+    concurrency: # une seule publication à la fois
+      group: publication
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
@@ -40,7 +62,20 @@ jobs:
           path: donnees/croisements.json
           key: croisements-${{ github.run_id }}
           restore-keys: croisements-
+      - uses: actions/cache@v6
+        with:
+          path: |
+            donnees/decollages.json
+            donnees/nouveaux.json
+          key: suivi-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: suivi-
       - run: python3 -m outils.telecharger
+      - run: python3 -m outils.nouveaux
+      # Launch Library 2 : 2 demandes, 5 au plus. En cas d'échec, le site garde la dernière liste, avec son heure.
+      - name: Décollages
+        continue-on-error: true
+        timeout-minutes: 5
+        run: python3 -m outils.decollages
       # Les passages rapprochés, une fois par jour. En cas d'échec, le site garde la dernière liste, avec sa date.
       - name: Passages rapprochés
         continue-on-error: true
@@ -50,7 +85,7 @@ jobs:
           python3 -m outils.rapprochements --heures 72 --si-plus-vieux-que 20
       - run: python3 -m outils.construire
       - run: python3 -m unittest
-      - run: node --test tests/calcul.test.mjs
+      - run: node --test tests/calcul.test.mjs tests/decollages.test.mjs
       - uses: actions/upload-pages-artifact@v5
         with:
           path: web

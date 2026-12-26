@@ -2,12 +2,14 @@
 import { h, nombre, pluriel, dateLongue } from './outils.js';
 import { meta, charger } from './donnees.js';
 import { entete } from './feuille.js';
+import { entree, tirsDeLaBase } from './decollages.js';
 
 export function vueBases(app) {
   const ordre = app.bases.map((b, k) => [b, k]).filter(([b]) => b.tirs).sort((a, b) => b[0].tirs - a[0].tirs);
   return h('div', {},
     h('h1', {}, `${ordre.length} bases de lancement`),
     h('p', { class: 'sous' }, 'Touche un losange sur le globe, ou choisis dans la liste.'),
+    entree(app),
     h('h2', {}, 'Du plus grand au plus petit nombre de tirs'),
     h('div', { class: 'groupe' }, ordre.map(([b, k]) => h('button', { type: 'button', class: 'ligne va', onclick: () => app.ouvrirBase(k) },
       h('span', { class: 'nom' }, b.nom, h('small', {}, b.mer ? 'En mer ou dans les airs' : b.pays)),
@@ -63,6 +65,7 @@ export async function vueBase(app, k, fermer) {
       h('div', {}, h('span', {}, 'Satellites en orbite'), h('strong', {}, nombre(b.en_orbite)), h('span', {}, pluriel(b.actifs, 'actif'))),
       h('div', {}, h('span', {}, 'Étages et débris'), h('strong', {}, nombre(b.debris)), h('span', {}, 'en orbite'))),
     h('p', { class: 'note' }, app.autres ? `Le globe ne montre que ce qui est parti de cette base et tourne encore : ${nombre(app.visiblesActifs + app.visiblesAutres)} objets avec une position connue.` : 'Chargement des satellites éteints et des débris…'),
+    tirsDeLaBase(app, b),
     h('h2', {}, 'Ce qui tourne encore'),
     h('div', { class: 'groupe' }, [1, 2, 3, 4, 5, 6, 7, 8, 0].filter((r) => roles[r]).map((r) => h('div', { class: 'ligne' }, h('span', { class: `point r${r}` }), h('span', { class: 'nom' }, meta.roles[r]), h('span', { class: 'val' }, nombre(roles[r])))), !roles.some(Boolean) && h('p', { class: 'ligne sous' }, 'Plus aucun satellite en orbite.')),
     h('h2', {}, 'Ses fusées'),

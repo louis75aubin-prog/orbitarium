@@ -1,6 +1,7 @@
 // Onglet « En direct » : combien de satellites, à quoi ils servent, et les filtres.
 import { h, nombre, pluriel } from './outils.js';
 import { meta, typeOrbite, ORBITES } from './donnees.js';
+import { entree, source } from './decollages.js';
 
 export const filtres = { roles: new Set(), constel: -1, pays: -1, orbite: -1, base: -1, autres: false };
 export const sansFiltre = () => !filtres.roles.size && filtres.constel < 0 && filtres.pays < 0 && filtres.orbite < 0 && filtres.base < 0;
@@ -51,6 +52,7 @@ export function vueDirect(app) {
     h('p', { class: 'sous' }, `Orbites relevées ${releve}, positions calculées sur ton appareil.`),
     age > 72 && h('p', { class: 'alerte' }, 'Les orbites datent de plus de trois jours : les positions des satellites bas peuvent être décalées de plusieurs dizaines de kilomètres, parfois plus.'),
     !tout && h('div', { class: 'boutons' }, h('button', { type: 'button', class: 'bouton', onclick: () => { effacer(); change(); } }, 'Tout remontrer')),
+    entree(app),
     h('h2', {}, 'À quoi ils servent'),
     h('div', { class: `groupe roles${filtres.roles.size ? ' actif' : ''}` }, roles),
     h('p', { class: 'note' }, 'Touche un rôle pour ne voir que lui. « Inconnu » : ni CelesTrak ni GCAT ne disent à quoi sert le satellite.'),
@@ -65,6 +67,7 @@ export function vueDirect(app) {
     h('ul', { class: 'sources' },
       h('li', {}, 'Orbites, dates et état des satellites : ', h('a', { href: 'https://celestrak.org', target: '_blank', rel: 'noopener noreferrer' }, 'CelesTrak'), ', relevé du ', new Date(meta.pris['celestrak/gp-active.csv'] * 1000).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' }), '.'),
       h('li', {}, 'Fusées, bases, missions et histoire : data from ', h('a', { href: 'https://planet4589.org/space/gcat', target: '_blank', rel: 'noopener noreferrer' }, 'GCAT (J. McDowell, planet4589.org/space/gcat)'), ', licence CC-BY 4.0, traduit et regroupé ici, version du ', meta.maj_gcat, '.'),
+      h('li', {}, 'Prochains décollages et derniers tirs : ', source(), '. Données libres d’usage, sans garantie d’exactitude.'),
       h('li', {}, `Sur ${nombre(meta.compte.en_orbite)} objets recensés autour de la Terre, ${nombre(meta.compte.en_orbite_sans_position)} n’ont pas de position dans les listes utilisées : ils ne sont pas sur le globe.`),
       h('li', {}, 'Images de la Terre : NASA Blue Marble (juin 2004) et Black Marble (2016).')));
 }

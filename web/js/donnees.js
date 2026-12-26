@@ -17,7 +17,7 @@ export async function chargerMeta() {
 // Chaque fichier n'est demandé qu'une fois. ?v= change à chaque mise à jour, ce qui permet de tout garder en cache.
 export function charger(nom) {
   if (!gardes.has(nom)) {
-    const p = lire(`donnees/${nom}.json?v=${meta.construit}`);
+    const p = lire(`donnees/${nom}.json?v=${meta.version}`);
     p.catch(() => gardes.delete(nom));
     gardes.set(nom, p);
   }

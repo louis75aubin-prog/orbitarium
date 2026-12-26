@@ -10,8 +10,8 @@ En haut de l'écran, « Espace | Mer » passe à [Panoptès](https://github.com/
 
 | Onglet | Contenu |
 | --- | --- |
-| En direct | 16 978 satellites actifs à leur vraie place, une couleur par rôle, recherche, filtres. Toucher un point ouvre sa fiche et trace son orbite. Satellites éteints, étages et débris en option. |
-| Bases | 45 lieux de lancement. Toucher une base montre ses tirs, ses fusées et ce qui tourne encore. |
+| En direct | 16 978 satellites actifs à leur vraie place, une couleur par rôle, recherche, filtres. Toucher un point ouvre sa fiche et trace son orbite. Satellites éteints, étages et débris en option. Une ligne sur le globe annonce le prochain décollage. |
+| Bases | 45 lieux de lancement. Toucher une base montre ses tirs, ses fusées, ses prochains décollages et ce qui tourne encore. |
 | Histoire | La frise de 1957 à aujourd'hui. Les bases s'allument à chaque tir, en rouge s'il est raté. |
 | Croisements | Les satellites actifs qui vont passer à moins de 1 km l'un de l'autre dans les 3 prochains jours : liste, compte à rebours, et scène 3D à la bonne échelle. |
 | Mon ciel | Les satellites au-dessus de toi et les passages visibles des 48 prochaines heures (72 heures pour un satellite choisi). Un bouton ajoute le prochain passage de la Station spatiale à ton calendrier, avec une alerte 10 minutes avant ; une cloche fait pareil pour les autres. Le « Mode ciel » montre les satellites, les étoiles et les planètes dans la direction du téléphone. |
@@ -22,6 +22,8 @@ Il faut Python 3 et rien d'autre, sauf pour l'onglet Croisements (voir plus bas)
 
 ```bash
 python3 -m outils.telecharger   # récupère les catalogues (environ 60 Mo), sans redemander ce qui est récent
+python3 -m outils.decollages    # récupère les prochains tirs (2 demandes)
+python3 -m outils.nouveaux      # note les satellites qui viennent d'arriver
 python3 -m outils.construire    # fabrique web/donnees en 5 secondes
 python3 -m outils.servir        # ouvre http://localhost:8137
 ```
@@ -40,9 +42,11 @@ Ajouter `?mesure` à l'adresse affiche les images par seconde, le temps de calcu
 
 - `outils/` (Python) télécharge, croise et découpe les données. `construire.py` est le cœur.
 - `outils/rapprochements.py` cherche les passages rapprochés, `outils/valider.py` les compare à SOCRATES.
+- `outils/decollages.py` suit les prochains tirs : reports, disparitions, lien avec les bases. `outils/nouveaux.py` repère les satellites qui arrivent dans CelesTrak.
 - `web/js/calcul.js` calcule les positions dans un fil séparé, pour que l'écran ne se bloque pas.
 - `web/js/globe.js` dessine avec la carte graphique. `main.js` relie le tout.
 - `web/js/` contient ensuite un fichier par écran : `direct.js`, `bases.js`, `temps.js`, `croisements.js`, `ciel.js`, `fiche.js`, `recherche.js`. `rappel.js` fabrique l'événement de calendrier.
+- `web/js/tirs.js` choisit les mots d'un décollage (« confirmé », « en attente »…), sans rien dessiner. `decollages.js` montre la ligne, la fiche, la liste et l'animation.
 - `web/js/modeciel.js` est l'écran du Mode ciel. `visee.js` calcule où pointe le téléphone, `magnetisme.js` corrige le nord, `astres.js` place le Soleil, la Lune, 5 planètes et les 288 étoiles de `etoiles.js`. `scene.js` dessine, `guide.js` choisit le passage à montrer, `camera.js` allume et coupe la caméra, `mesure.js` mesure l'erreur.
 - `web/js/passage.js` et `web/passage.css` font le sélecteur « Espace | Mer » et la transition. **Ces deux fichiers sont les mêmes dans le dépôt de Panoptès** : une modification se recopie là-bas, et `tests/test_passage.py` échoue si on l'oublie.
 - `web/sw.js` garde le site en mémoire pour l'ouvrir vite et sans connexion.
@@ -101,6 +105,31 @@ Le calcul est donc juste, mais ses données ne le sont qu'à peu près : avec de
 
 Pour refaire la comparaison : `python3 -m outils.valider` (le mode d'emploi est en haut du fichier). Il faut des orbites et un fichier SOCRATES du même jour.
 
+## Décollages
+
+Une ligne sur le globe annonce le prochain tir. Elle ouvre sa fiche : fusée, mission, base, statut, bouton calendrier. La liste montre les tirs à venir, ceux des dernières 48 heures et les satellites arrivés depuis moins de 24 heures, entourés d'un cercle sur le globe.
+
+**Un tir est souvent reporté.** Voici ce que le site a le droit d'écrire :
+
+| Situation | Ce que le site écrit |
+| --- | --- |
+| La source confirme la date (statut « Go ») | « Confirmé », et toujours « décollage prévu » |
+| La date est annoncée sans être confirmée | « À confirmer » |
+| L'heure exacte n'est pas connue | La date seule, sans compte à rebours |
+| L'heure est passée, sans nouvelles | « En attente » |
+| La date a bougé depuis notre dernier relevé | « Reporté : il était prévu… » |
+| Le tir a disparu de la source | « Plus annoncé ». La source n'a pas de statut « annulé » : on ne devine pas. |
+| Le tir a échoué | « Raté », et pas d'animation |
+| La base n'est pas dans Orbitarium | « Base inconnue », avec le nom et la place donnés par la source |
+
+**L'animation** dure 10 secondes. Elle part seule à l'heure prévue si rien n'est ouvert : ni fiche, ni recherche, ni autre onglet. On peut la passer, ou la revoir. C'est une illustration : la vraie trajectoire n'est pas publique, et à cette heure-là personne ne sait encore si la fusée est partie. L'écran le dit. Si l'appareil demande moins de mouvement, elle ne part jamais seule.
+
+**Mise à jour.** Un ordinateur de GitHub regarde toutes les demi-heures s'il faut redemander la liste : elle a plus de 2 h 30, ou un tir est prévu dans l'heure ou a eu lieu depuis moins de 3 heures. Chaque relevé fait 2 demandes, 5 au plus, pour une limite de 15 par heure. GitHub lance souvent ses tâches en retard, donc chaque fiche donne l'heure du relevé, et prévient au-delà de 6 heures.
+
+**Lien avec les bases.** On prend la base la plus proche du pas de tir, à moins de 60 km (250 km pour une base en mer). Vérifié sur 80 tirs passés, le 26 décembre 2026 : 72 donnent la même base que GCAT, 6 n'étaient pas encore dans GCAT, et les 2 autres sont des tirs sur lesquels les sources ne sont pas d'accord.
+
+**Nouveaux satellites.** CelesTrak ne donne pas leur date d'arrivée. On garde donc les numéros déjà vus. Au premier relevé, aucun n'est annoncé comme nouveau.
+
 ## Mode ciel
 
 Dans « Mon ciel », le bouton « Ouvrir le Mode ciel » remplit l'écran : on lève le téléphone, et l'horizon, les étoiles, la Lune, les planètes et les satellites s'affichent dans leur direction.
@@ -141,6 +170,7 @@ L'erreur affichée n'est pas une garantie. Sans calibrage, c'est celle qu'annonc
 | --- | --- | --- |
 | [CelesTrak](https://celestrak.org) | Orbites, dates de lancement et de retombée, état actif ou non | Données « freely available to all users », sans licence nommée. Son [règlement](https://celestrak.org/usage-policy.php) demande de ne télécharger chaque fichier qu'une fois par mise à jour. |
 | [GCAT](https://planet4589.org/space/gcat), Jonathan McDowell | Rôles, fusées, bases, missions, propriétaires, histoire | CC-BY 4.0. Citation demandée : « data from GCAT (J. McDowell, planet4589.org/space/gcat) ». Textes traduits et bases regroupées ici. |
+| [Launch Library 2](https://thespacedevs.com/llapi), The Space Devs | Prochains décollages et derniers tirs | [Conditions](https://github.com/TheSpaceDevs/Tutorials/blob/main/faqs/faq_TSD.md#terms-of-use) : utilisation libre, exactitude non garantie, citation appréciée. 15 demandes par heure. Leurs photos ont d'autres droits : on n'en prend aucune. |
 | [SOCRATES](https://celestrak.org/SOCRATES/), CelesTrak | Rien sur le site : sert à vérifier nos passages rapprochés | Même règlement que CelesTrak |
 | NASA Blue Marble et Black Marble | Images de la Terre | Utilisation libre, source citée |
 | [WMM2025](https://www.ncei.noaa.gov/products/world-magnetic-model), NOAA et British Geological Survey | Écart entre le nord magnétique et le vrai nord | Domaine public |
@@ -148,7 +178,7 @@ L'erreur affichée n'est pas une garantie. Sans calibrage, c'est celle qu'annonc
 | [Orbites simplifiées des planètes](https://ssd.jpl.nasa.gov/planets/approx_pos.html) (NASA, JPL) | Place de Mercure, Vénus, Mars, Jupiter et Saturne, de 1800 à 2050 | Source citée |
 | [three.js](https://threejs.org) et [satellite.js](https://github.com/shashwatak/satellite-js) | Dessin 3D et mécanique orbitale | MIT, copiés dans `web/vendor` |
 
-Le site lit uniquement ses propres fichiers : les visiteurs ne contactent jamais CelesTrak ni GCAT.
+Le site lit uniquement ses propres fichiers : les visiteurs ne contactent jamais CelesTrak, GCAT ni Launch Library 2.
 
 ## Ce qui manque dans les données (relevé du 23 décembre 2026)
 
@@ -163,6 +193,7 @@ Le site lit uniquement ses propres fichiers : les visiteurs ne contactent jamais
 - **Positions en direct** : elles s'écartent de la réalité de quelques kilomètres, plus si les orbites datent. Au-delà de trois jours, le site prévient.
 - **Passé** : dates, altitude et inclinaison viennent de GCAT, mais la place sur l'orbite est tirée au sort. L'écran l'écrit.
 - **Passages rapprochés** : satellites actifs entre eux seulement, sans les débris. Plus le passage est loin dans le temps, moins la distance est sûre.
+- **Décollages** : l'information vient d'une seule source, avec un retard possible de quelques heures. Un événement ajouté au calendrier ne bouge pas si le tir est reporté : la fiche et l'événement le disent.
 - **Passages visibles** : pour les objets que CelesTrak classe comme brillants. La météo et les immeubles ne comptent pas.
 - **Mode ciel** : une boussole de téléphone peut se tromper de 10° ou plus, surtout près du métal. Le calibrage corrige une grande partie de cette erreur, pas toute. L'angle de vue de la caméra (67° au départ) est une valeur courante, à ajuster : le navigateur ne donne pas la vraie.
 - **Position de l'utilisateur** : gardée dans le navigateur, jamais envoyée. Une règle de sécurité de la page (`connect-src 'self'`) empêche tout envoi vers un autre site.
@@ -170,4 +201,4 @@ Le site lit uniquement ses propres fichiers : les visiteurs ne contactent jamais
 
 ## Mise en ligne
 
-`.github/workflows/mettre-a-jour.yml` refait les données deux fois par jour, les passages rapprochés une fois par jour, et publie sur GitHub Pages, gratuit pour un dépôt public. Il publie aussi à chaque modification envoyée sur `main`. GitHub coupe ces tâches automatiques après 60 jours sans activité dans le dépôt : il suffit alors de les réactiver dans l'onglet Actions.
+`.github/workflows/mettre-a-jour.yml` se réveille toutes les demi-heures et publie sur GitHub Pages, gratuit pour un dépôt public, seulement quand la liste des décollages doit être relue. Les orbites sont redemandées à CelesTrak deux fois par jour au plus, et les passages rapprochés recalculés une fois par jour. Il publie aussi à chaque modification envoyée sur `main`. GitHub coupe ces tâches automatiques après 60 jours sans activité dans le dépôt : il suffit alors de les réactiver dans l'onglet Actions.

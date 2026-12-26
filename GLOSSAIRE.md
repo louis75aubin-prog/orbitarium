@@ -183,3 +183,41 @@ Piège : pourquoi ne pas exclure simplement les paires lentes ? Deux satellites 
 **Validation** : comparer son résultat à celui d'une source reconnue, ici SOCRATES, avant de lui faire confiance.
 Code : `comparer` dans `outils/valider.py`.
 Piège : pourquoi deux tests ? Avec les mêmes orbites, un écart viendrait de mon calcul. Avec des orbites de dates différentes, il vient surtout de leur âge.
+
+## Les décollages
+
+**Compte à rebours (T-0)** : T-0 est l'instant prévu du décollage. « 2 h 10 min » veut dire qu'il reste ce temps avant T-0.
+Code : `direLigne` dans `web/js/tirs.js`.
+Piège : s'il arrive à zéro, la fusée est-elle partie ? On ne sait pas. Le site écrit « en attente » jusqu'à ce que la source réponde.
+
+**Précision d'une date** : ce que la source sait vraiment, à la seconde, au jour, ou seulement au mois.
+Code : `direDate` dans `web/js/tirs.js`.
+Piège : pour « février 2027 », la source envoie quand même un jour et une heure. Faut-il les afficher ? Non, ils ne servent qu'à remplir la case.
+
+**Report** : une date annoncée qui change.
+Code : `date_changee` dans `outils/decollages.py`.
+Piège : si « le 14 février » devient « le 14 février à 10:30 », est-ce un report ? Non, la date est seulement devenue plus précise.
+
+**Tir disparu** : un tir que la source n'annonce plus.
+Code : `suivre` dans `outils/decollages.py`.
+Piège : pourquoi ne pas écrire « annulé » ? La source ne dit jamais ce mot. Le tir est peut-être repoussé sans date, donc on écrit « plus annoncé ».
+
+**Limite de demandes** : le nombre de questions qu'un site accepte par heure, ici 15.
+Code : `utile` dans `outils/decollages.py`.
+Piège : et si 1 000 personnes ouvrent Orbitarium ? Cela ne change rien : elles lisent notre copie, seul GitHub pose les questions.
+
+**Relier par la distance** : trouver la base d'un tir avec la latitude et la longitude du pas de tir.
+Code : `relier` dans `outils/decollages.py`.
+Piège : pourquoi ne pas comparer les noms ? « Vandenberg SFB, CA, USA » et « Vandenberg » désignent le même endroit, mais ne s'écrivent pas pareil.
+
+**Nouveau satellite** : un numéro qui apparaît dans CelesTrak et qu'on n'avait jamais vu.
+Code : `noter` dans `outils/nouveaux.py`.
+Piège : est-il arrivé dans l'espace aujourd'hui ? Pas forcément. Il faut souvent plusieurs jours après le tir pour qu'il soit catalogué.
+
+**Cap** : la direction vers laquelle on part, en degrés : 0 pour le nord, 90 pour l'est.
+Code : `plusLoin` dans `web/js/outils.js`, `capDe` dans `web/js/tirs.js`.
+Piège : pourquoi la plupart des fusées partent-elles vers l'est ? La Terre tourne dans ce sens, ce qui leur donne de la vitesse gratuite.
+
+**Empreinte (hachage)** : une courte suite de lettres calculée à partir d'un fichier. Si un seul caractère change, elle change aussi.
+Code : `construire` dans `outils/construire.py`.
+Piège : à quoi sert-elle ici ? Si les orbites n'ont pas changé, l'empreinte reste la même, et ton téléphone ne les télécharge pas une deuxième fois.

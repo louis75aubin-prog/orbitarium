@@ -26,10 +26,28 @@ export const jourRelatif = (ms) => {
   const n = Math.round((minuit(ms) - minuit(Date.now())) / JOUR);
   if (n === 0) return "Aujourd'hui";
   if (n === 1) return 'Demain';
+  if (n === -1) return 'Hier';
   return new Date(ms).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase());
 };
+// « 2 j 4 h », « 5 h 07 min », « 12 min 08 s » : deux unités suffisent.
+export function compte(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000)), j = Math.floor(s / 86400), hh = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60, deux = (x) => String(x).padStart(2, '0');
+  if (j) return `${j} j ${hh} h`;
+  if (hh) return `${hh} h ${deux(m)} min`;
+  return m ? `${m} min ${deux(s % 60)} s` : `${s} s`;
+}
 const ROSE = ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ouest', 'ouest', 'nord-ouest'];
 export const direction = (az) => { const d = ROSE[Math.round(az / 45) % 8]; return d === 'est' || d === 'ouest' ? `à l’${d}` : `au ${d}`; };
+// L'endroit où l'on arrive en partant de (lat, lon) vers le cap donné, après « angle » degrés sur la Terre (1° vaut 111 km).
+export function plusLoin(lat, lon, cap, angle) {
+  const r = Math.PI / 180, a = angle * r, f = lat * r, c = cap * r, s = Math.sin(f) * Math.cos(a) + Math.cos(f) * Math.sin(a) * Math.cos(c);
+  return [Math.asin(s) / r, lon + Math.atan2(Math.sin(c) * Math.sin(a) * Math.cos(f), Math.cos(a) - Math.sin(f) * s) / r];
+}
+/** Le cap pour aller d'un point à un autre, en degrés (0 : nord, 90 : est). */
+export function capVers(lat, lon, lat2, lon2) {
+  const r = Math.PI / 180, d = (lon2 - lon) * r;
+  return Math.atan2(Math.sin(d) * Math.cos(lat2 * r), Math.cos(lat * r) * Math.sin(lat2 * r) - Math.sin(lat * r) * Math.cos(lat2 * r) * Math.cos(d)) / r;
+}
 export const sansAccent = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 export const coord = (lat, lon) => `${nombre(Math.abs(lat), 1)}°\u00a0${lat >= 0 ? 'N' : 'S'}, ${nombre(Math.abs(lon), 1)}°\u00a0${lon >= 0 ? 'E' : 'O'}`;
 const symbole = (trace) => {

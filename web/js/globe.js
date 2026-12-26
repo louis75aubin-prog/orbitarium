@@ -1,7 +1,7 @@
 // Le globe : tout ce qui est dessiné par la carte graphique.
 // Axes : x vers le méridien de Greenwich, y vers le pôle nord, z vers 90° ouest. Unité : le rayon de la Terre.
 import * as T from '../vendor/three.js';
-import { moinsDeMouvement } from './outils.js';
+import { moinsDeMouvement, plusLoin } from './outils.js';
 
 const RAD = Math.PI / 180;
 const styles = getComputedStyle(document.documentElement);
@@ -39,9 +39,10 @@ const AIR_F = `uniform vec3 soleil; uniform float plein; varying vec3 n; varying
 void main(){ vec3 m=normalize(n); float d=max(-dot(m,normalize(vue)),0.); float k=mix(smoothstep(-.3,.4,dot(m,soleil)),.7,plein);
   gl_FragColor=vec4(vec3(.3,.55,1.),smoothstep(0.,.42,d)*.42*(.15+.85*k)); }`;
 
-const COMMUN = `uniform float taille, attenue; uniform vec3 couleurs[10]; attribute float role, vis; varying vec3 teinte; varying float opacite;
+const COMMUN = `uniform float taille, attenue; uniform vec3 couleurs[10]; attribute float role, vis; varying vec3 teinte; varying float opacite, neuf;
 void cacher(){ gl_Position=vec4(2.,2.,2.,1.); gl_PointSize=0.; }
 void poser(vec3 p, float gros){
+  neuf=step(1.5,vis); gros*=1.+2.2*neuf; // vis vaut 2 pour un satellite arrivé depuis moins de 24 heures
   vec4 m=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*m;
   int r=int(role+.5); teinte=couleurs[r]; opacite=attenue*(r==9?.75:1.);
   if (r==7) gros*=1.7; if (r==9) gros*=.75;
@@ -66,8 +67,10 @@ void main(){
   float X=(co*cw-so*sw*ci)*x-(co*sw+so*cw*ci)*y, Y=(so*cw+co*sw*ci)*x+(co*cw*ci-so*sw)*y, Z=si*(sw*x+cw*y);
   poser(vec3(X,Z,-Y), 1.25+1.4*clamp(1.-(jour-vie.x)/45.,0.,1.));
 }`;
-const POINT_F = `varying vec3 teinte; varying float opacite;
-void main(){ float d=length(gl_PointCoord-.5); float a=smoothstep(.5,.3,d); if(a<.02) discard; gl_FragColor=vec4(teinte*(1.+.25*smoothstep(.3,0.,d)),a*opacite); }`;
+const POINT_F = `varying vec3 teinte; varying float opacite, neuf;
+void main(){ float d=length(gl_PointCoord-.5); float a=smoothstep(.5,.3,d);
+  if(neuf>.5){ float cercle=smoothstep(.5,.45,d)*smoothstep(.33,.38,d); a=max(smoothstep(.2,.13,d),cercle); if(a<.02) discard; gl_FragColor=vec4(mix(teinte,vec3(1.),cercle),a*max(opacite,.6)); return; }
+  if(a<.02) discard; gl_FragColor=vec4(teinte*(1.+.25*smoothstep(.3,0.,d)),a*opacite); }`;
 const BASE_V = `attribute float eclat, rate, choisi; uniform float taille; varying float e; varying float r; varying float c;
 void main(){ e=eclat; r=rate; c=choisi; if(eclat<0.||dot(position,cameraPosition-position)<0.){ gl_Position=vec4(2.,2.,2.,1.); gl_PointSize=0.; return; } vec4 m=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*m; gl_PointSize=taille*(20.+26.*eclat)*(1.+.25*choisi)*clamp(3./-m.z,.75,1.35); }`;
 const BASE_F = `varying float e; varying float r; varying float c;
@@ -86,6 +89,12 @@ const LIGNE_F = `uniform vec3 couleur; void main(){ gl_FragColor=vec4(couleur,.9
 // Les deux satellites d'un passage rapproché : un rond de couleur cerclé de blanc.
 const ROND_V = `attribute vec3 teinte; uniform float taille; varying vec3 c; void main(){ c=teinte; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_PointSize=taille; }`;
 const ROND_F = `varying vec3 c; void main(){ float d=length(gl_PointCoord-.5); float a=smoothstep(.5,.45,d); if(a<.02) discard; gl_FragColor=vec4(mix(c,vec3(1.),smoothstep(.33,.37,d)),a); }`;
+
+// Un décollage, en illustration : la base s'allume, puis une traînée monte, vive près de la fusée et pâle derrière elle.
+const LUEUR_F = `uniform vec3 couleur; uniform float force; void main(){ float d=length(gl_PointCoord-.5)*2.; float a=force*(smoothstep(.2,.1,d)+.7*pow(max(1.-d,0.),2.)); if(a<.02) discard; gl_FragColor=vec4(mix(couleur,vec3(1.),smoothstep(.3,.08,d)),min(a,1.)); }`;
+const TRAINEE_V = LIGNE_V.replace('attribute float cote;', 'attribute float cote, rang; varying float r;').replace('main(){', 'main(){ r=rang;');
+const TRAINEE_F = `uniform float tete, force; varying float r; void main(){ if(r>tete) discard; float f=smoothstep(tete-.4,tete,r); gl_FragColor=vec4(mix(vec3(1.,.52,.16),vec3(1.,.95,.82),f),force*mix(.35,1.,f)); }`;
+const MONTEE = 0.11, ARC = 62; // hauteur de l'orbite dessinée (700 km, en rayons de la Terre) et chemin parcouru, en degrés
 
 export function creerGlobe(canvas) {
   const rendu = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -228,6 +237,38 @@ export function creerGlobe(canvas) {
     g.setIndex(index);
   }
 
+  // --- décollage ---
+  const feu = { tete: { value: 0 }, force: { value: 0 } };
+  const trainee = ruban(scene, 4, { uniforms: { ecran, large: { value: 4 }, ...feu }, vertexShader: TRAINEE_V, fragmentShader: TRAINEE_F });
+  const lueur = points(unPoint(), ANNEAU_V, LUEUR_F, { taille: { value: 90 }, force: { value: 0 }, couleur: { value: new T.Vector3(1, 0.72, 0.28) } }, scene, { depthTest: false });
+  const fusee = points(unPoint(), ANNEAU_V, LUEUR_F, { taille: { value: 34 }, force: feu.force, couleur: { value: new T.Vector3(1, 0.86, 0.6) } }, scene, { depthTest: false });
+  trainee.renderOrder = 3; lueur.renderOrder = fusee.renderOrder = 4;
+  lueur.visible = fusee.visible = false;
+  let envol = null;
+  const placerPoint = (p, v) => { const a = p.geometry.attributes.position; a.setXYZ(0, v.x, v.y, v.z); a.needsUpdate = true; };
+  function decoller(d) { // d : { lat, lon, cap }, ou null pour tout effacer
+    envol = null; trainee.visible = lueur.visible = fusee.visible = false; aDessiner = true;
+    if (!d) return;
+    const N = 160, t = new Float32Array(N * 3);
+    for (let k = 0; k < N; k++) {
+      const s = k / (N - 1), [lat, lon] = plusLoin(d.lat, d.lon, d.cap, ARC * s ** 1.7); // d'abord presque tout droit, puis de plus en plus couché
+      surTerre(lat, lon, 1.002 + MONTEE * (1 - Math.max(0, 1 - s / 0.65) ** 2.2)).toArray(t, k * 3);
+    }
+    tisser(trainee, t);
+    trainee.geometry.setAttribute('rang', new T.BufferAttribute(Float32Array.from({ length: N * 2 }, (_, k) => (k >> 1) / (N - 1)), 1));
+    envol = { t, N, base: surTerre(d.lat, d.lon, 1.004), tete: new T.Vector3(), allume: 0, k: 0 };
+    placerPoint(lueur, envol.base);
+  }
+  // allume : la lueur de la base, de 0 à 1. k : la fusée sur son chemin, de 0 à 1. force : tout s'efface à la fin.
+  function avancerEnvol(allume, k, force) {
+    if (!envol) return;
+    const f = Math.min(k, 1) * (envol.N - 1), i = Math.min(Math.floor(f), envol.N - 2);
+    envol.tete.fromArray(envol.t, i * 3).lerp(V.fromArray(envol.t, i * 3 + 3), f - i);
+    placerPoint(fusee, envol.tete);
+    lueur.material.uniforms.force.value = allume * force; feu.tete.value = k; feu.force.value = force;
+    envol.allume = allume; envol.k = k; aDessiner = true;
+  }
+
   // --- scène d'un passage rapproché, à l'échelle réelle ---
   // Tout est placé par rapport au point de croisement : à cent mètres près, les nombres de la carte graphique
   // manqueraient de chiffres si on comptait depuis le centre de la Terre.
@@ -304,7 +345,7 @@ export function creerGlobe(canvas) {
   // --- caméra : on tourne autour du centre de la Terre ---
   const oeil = { lat: 25, lon: 5, dist: 5, vLat: 0, vLon: 0 };
   let but = null; // endroit où voler, ou satellite à suivre
-  let marges = { haut: 0, bas: 0, gauche: 0 }, decal = [0, 0];
+  let marges = { haut: 0, bas: 0, gauche: 0 }, coup = [0, 0], decal = [0, 0];
   const demiAngle = () => Math.atan(Math.tan(17.5 * RAD) * Math.min(1, (largeur - Math.abs(marges.gauche)) / hauteur, (hauteur - marges.haut - Math.min(marges.bas, hauteur * 0.5)) / hauteur));
   const distancePour = (r) => Math.min(60, Math.max(1.2, r / Math.sin(demiAngle() * 0.94)));
   const ecartLon = (a, b) => ((a - b + 540) % 360) - 180;
@@ -344,7 +385,7 @@ export function creerGlobe(canvas) {
   // Décale l'image pour que son centre tombe au milieu de la partie que le panneau laisse libre.
   function cadrer(dt, pres, loin) {
     let vivant = false;
-    const cible = cadreExact ? decalageDuCadre(cadreExact) : [-marges.gauche / 2, (Math.min(marges.bas, hauteur * 0.5) - marges.haut) / 2];
+    const cible = cadreExact ? decalageDuCadre(cadreExact) : [coup[0] - marges.gauche / 2, coup[1] + (Math.min(marges.bas, hauteur * 0.5) - marges.haut) / 2];
     if (cadreExact) decal = cible;
     if (!trajet) for (const k of [0, 1]) { const e = cible[k] - decal[k]; if (Math.abs(e) > 0.5) { decal[k] += e * (moinsDeMouvement.matches ? 1 : 1 - Math.exp(-dt * 10)); vivant = true; } else decal[k] = cible[k]; }
     camera.near = pres;
@@ -476,6 +517,8 @@ export function creerGlobe(canvas) {
       anneau.visible = !repere.cache;
       if (but?.suit) { but.lat = repere.lat; but.lon = repere.lon; }
     }
+    lueur.material.uniforms.taille.value = 90 * ratio; fusee.material.uniforms.taille.value = 34 * ratio;
+    trainee.visible = !!envol && envol.k > 0; lueur.visible = !!envol && envol.allume > 0 && !cache(envol.base); fusee.visible = trainee.visible && envol.k < 1 && !cache(envol.tete);
     lieu.visible = !!lieuVu && V.fromBufferAttribute(lieu.geometry.attributes.position, 0).dot(W.copy(camera.position).sub(V)) > 0;
     rendu.render(scene, camera);
     mesure.points = rendu.info.render.points; mesure.ratio = ratio;
@@ -489,21 +532,28 @@ export function creerGlobe(canvas) {
     if (!ligne.geometry.index) tracer(new Float32Array([2, 0, 0, 2, 0.01, 0]), 0);
     ligne.visible = false;
     for (const x of [...chemins, trait]) { tisser(x, new Float32Array([2, 0, 0, 2, 0.01, 0])); x.visible = true; }
-    const montres = [anneau, lieu, ligne, scene2, bases?.dessin, ...Object.values(passe).map((c) => c.dessin)].filter((x) => x && !x.visible);
+    decoller({ lat: 0, lon: 0, cap: 90 });
+    const montres = [anneau, lieu, ligne, scene2, trainee, lueur, fusee, bases?.dessin, ...Object.values(passe).map((c) => c.dessin)].filter((x) => x && !x.visible);
     for (const x of montres) x.visible = true;
     rendu.render(scene, camera);
     for (const x of montres) x.visible = false;
+    decoller(null);
     rendu.render(scene, camera);
   }
 
   addEventListener('resize', tailler);
   tailler();
   return {
-    couches, passe, u, oeil, mesure, terrePrete, ajouterCouche, poserCle, ajouterPasse, ajouterBases, tracer, orbitePasse, croiser, dessiner, sousDoigt, toucher, distancePour,
+    couches, passe, u, oeil, mesure, terrePrete, ajouterCouche, poserCle, ajouterPasse, ajouterBases, tracer, orbitePasse, croiser, decoller, avancerEnvol, dessiner, sousDoigt, toucher, distancePour,
     redessiner: () => { aDessiner = true; },
     preparer,
     get bases() { return bases; },
     marges: (m) => { marges = { ...marges, ...m }; aDessiner = true; },
+    // Le bord du globe amené vers le milieu de l'image, dans la direction « cap » (0 : le haut). part : 0 pour ne rien décaler.
+    versLeBord: (cap, part) => {
+      const R = (part * hauteur) / 2 / Math.tan(17.5 * RAD) / Math.sqrt(oeil.dist ** 2 - 1);
+      coup = [Math.sin(cap * RAD) * R, -Math.cos(cap * RAD) * R]; aDessiner = true;
+    },
     voler: (lat, lon, dist, suit) => { but = { lat, lon, dist, suit }; oeil.vLat = oeil.vLon = 0; },
     lacher: () => { but = null; },
     // Passage vers Panoptès et retour : aller à un cadrage exact, s'y poser d'un coup, puis reprendre le cadrage habituel.
@@ -513,6 +563,7 @@ export function creerGlobe(canvas) {
     photo: () => { rendu.render(scene, camera); return canvas; }, // à copier tout de suite : l'image ne reste pas en mémoire
     avancerScene: (s) => { if (croise) { croise.s = s; aDessiner = true; } }, // s : secondes avant (moins) ou après (plus) le point le plus proche
     get suit() { return !!but?.suit; },
+    get touche() { return doigts.size > 0; },
     surTap: (f) => { surTap = f; }, surPrise: (f) => { surPrise = f; },
     montrerLieu: (l) => { lieuVu = l; if (l) { surTerre(l.lat, l.lon, 1.004).toArray(lieu.geometry.attributes.position.array); lieu.geometry.attributes.position.needsUpdate = true; } aDessiner = true; },
   };

@@ -84,7 +84,7 @@ class Telechargement(unittest.TestCase):
         self.assertEqual(len(self.vus), len(t.SOURCES))
         self.lancer(self.dossier.name, self.bon, 1e9 + 3600)  # une heure après : tout est encore frais
         self.assertEqual(len(self.vus), len(t.SOURCES))
-        self.lancer(self.dossier.name, self.bon, 1e9 + 7 * 3600)  # sept heures après : seulement les satellites actifs
+        self.lancer(self.dossier.name, self.bon, 1e9 + 12 * 3600)  # douze heures après : seulement les satellites actifs
         self.assertEqual(self.vus[len(t.SOURCES):], [t.SOURCES["celestrak/gp-active.csv"][0]])
 
     def test_un_refus_arrete_ce_serveur_et_garde_la_copie(self):

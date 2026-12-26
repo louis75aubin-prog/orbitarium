@@ -7,6 +7,7 @@ CelesTrak décide de l'orbite et de la présence en orbite ; GCAT raconte l'hist
 Usage : python3 -m outils.construire
 """
 import csv
+import hashlib
 import json
 import math
 import shutil
@@ -15,6 +16,7 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
+from . import decollages, nouveaux
 from .constellations import NOMS as CONSTELLATIONS
 from .constellations import constellation
 from .gcat import date_fr, iso_jour, lire_date, numero_jour, table
@@ -233,6 +235,13 @@ def fiche(sat, objet, charge, tir, phases, noms, unicode_, organisations, base):
     return {k: v for k, v in f.items() if not vide(v)}
 
 
+def ecrire_decollages(sortie, bases, liste=None, arrivees=None):
+    """Les lancements, chacun relié à sa base, et les satellites arrivés depuis peu. Ce petit fichier change plus souvent que les autres."""
+    liste, arrivees = liste or decollages.lire(), arrivees or nouveaux.lire() or {}
+    tirs = [t | {"base": b} if (b := decollages.relier(t, bases)) else t for t in liste["tirs"]]
+    ecrire(sortie / "decollages.json", {"releve": liste["releve"], "tirs": tirs, "suivi": arrivees.get("depuis"), "nouveaux": arrivees.get("arrives", {})})
+
+
 def construire(sortie=SORTIE):
     debut = time.time()
     organisations = Organisations()
@@ -385,10 +394,15 @@ def construire(sortie=SORTIE):
     maj_gcat = (BRUT / "gcat" / "satcat.tsv").read_text(encoding="utf-8").split("\n", 2)[1].replace("# Updated", "").strip()
     compte["tirs"] = sum(t["Launch_Code"][:1] in "OD" for t in lancements)
     compte["tirs_hors_carte"] = sum(t["base"] < 0 and t["Launch_Code"][:1] in "OD" for t in lancements)
+    # Une empreinte du contenu : si les catalogues n'ont pas changé, les visiteurs gardent leurs fichiers au lieu de tout reprendre.
+    version = hashlib.sha256()
+    for fichier in sorted(sortie.rglob("*.json")):
+        version.update(fichier.relative_to(sortie).as_posix().encode() + fichier.read_bytes())
     ecrire(sortie / "meta.json", {
-        "construit": int(time.time()), "pris": {k: int(v) for k, v in pris.items()}, "maj_gcat": date_fr(maj_gcat),
+        "construit": int(time.time()), "version": version.hexdigest()[:12], "pris": {k: int(v) for k, v in pris.items()}, "maj_gcat": date_fr(maj_gcat),
         "epoque": EPOQUE.isoformat(), "roles": ROLES, "constellations": CONSTELLATIONS, "pays": pays_liste,
         "par_fichier": PAR_FICHIER, "compte": dict(compte)})
+    ecrire_decollages(sortie, bases)
     print(f"construit en {time.time() - debut:.0f} s,", {k: f"{v / 1e6:.2f} Mo" for k, v in tailles.items()})
     print(dict(compte))
     print("bases nouvelles :", [b["codes"] for b in bases if b.get("nouvelle")])

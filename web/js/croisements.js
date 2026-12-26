@@ -1,5 +1,5 @@
 // Onglet « Croisements » : les passages rapprochés calculés chaque jour par outils/rapprochements.py, et la scène 3D de chacun.
-import { h, nombre, pluriel, heure, jourRelatif, moinsDeMouvement } from './outils.js';
+import { h, nombre, pluriel, heure, jourRelatif, compte, moinsDeMouvement } from './outils.js';
 import { meta, charger, calculer } from './donnees.js';
 import { entete } from './feuille.js';
 
@@ -8,13 +8,6 @@ const COLONNES = ['ep', 'n', 'e', 'i', 'raan', 'argp', 'm', 'bstar'];
 let tri = 'proches', montres = COURT, liste = null, donnees = null;
 
 export const direDistance = (km) => (km < 0.995 ? `${nombre(Math.max(10, Math.round(km * 100) * 10))} m` : `${nombre(km, km < 10 ? 1 : 0)} km`);
-// « 2 j 4 h », « 5 h 07 min », « 12 min 08 s » : deux unités suffisent.
-export function compte(ms) {
-  const s = Math.max(0, Math.floor(ms / 1000)), j = Math.floor(s / 86400), hh = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60, deux = (x) => String(x).padStart(2, '0');
-  if (j) return `${j} j ${hh} h`;
-  if (hh) return `${hh} h ${deux(m)} min`;
-  return m ? `${m} min ${deux(s % 60)} s` : `${s} s`;
-}
 
 async function lire() {
   const d = donnees = await charger('croisements');

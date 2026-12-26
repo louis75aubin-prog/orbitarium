@@ -5,7 +5,7 @@ const feuille = document.getElementById('feuille'), contenu = document.getElemen
 // Mêmes limites que dans style.css. Pas de matchMedia ici : quand on tourne l'iPhone, sa réponse peut arriver après « resize ».
 const couche = () => innerHeight <= 480, large = () => innerWidth >= 900 && !couche(), fixe = () => large() || couche();
 const NIVEAUX = ['bas', 'milieu', 'haut'];
-let niveau = 'bas', prevenir = () => {};
+let niveau = 'bas', film = false, prevenir = () => {};
 
 const dessous = () => document.querySelector('.onglets').offsetHeight;
 function hauteurs() {
@@ -22,9 +22,19 @@ export function poser(n) {
   poignee.setAttribute('aria-expanded', String(n !== 'bas'));
   const px = hauteurs()[n];
   appliquer(px);
-  prevenir(large() ? { haut: 0, bas: 0, gauche: 420 } : couche() ? { haut: 0, bas: dessous(), gauche: -innerWidth / 2 } : { haut: 140, bas: px + dessous(), gauche: 0 });
+  // La place laissée au globe. Pendant l'animation d'un décollage, téléphone couché, il passe à droite : style.css y cache le panneau.
+  prevenir(large() ? { haut: film ? 120 : 0, bas: 0, gauche: 420 } : couche() ? { haut: 0, bas: dessous(), gauche: (film ? 1 : -1) * innerWidth / 2 }
+    : { haut: film ? document.getElementById('film').getBoundingClientRect().bottom : 140, bas: px + dessous(), gauche: 0 });
 }
 export const auMoins = (n) => { if (NIVEAUX.indexOf(n) > NIVEAUX.indexOf(niveau)) poser(n); };
+/** Abaisse le panneau le temps de l'animation. Renvoie de quoi le remettre, sauf si l'utilisateur l'a relevé lui-même. */
+export function baisser() {
+  const avant = niveau;
+  film = true;
+  poser('bas');
+  return () => { film = false; poser(niveau === 'bas' ? avant : niveau); };
+}
+export const toutEnHaut = () => niveau === 'haut' && !fixe();
 export const surTaille = (f) => { prevenir = f; };
 
 export function remplir(noeud, garderDefilement) {

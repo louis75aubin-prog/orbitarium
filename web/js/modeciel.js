@@ -1,6 +1,6 @@
 // « Mode ciel » : on lève le téléphone, et chaque satellite s'affiche à sa vraie place, avec les étoiles, la Lune et les planètes.
 // Capteurs et caméra s'allument après un appui, et s'éteignent dès qu'on quitte l'écran. Rien n'est enregistré ni envoyé.
-import { h, nombre, pluriel, heure, direction, croix } from './outils.js';
+import { h, nombre, pluriel, heure, direction, compte, croix } from './outils.js';
 import { calculer, preparerCalcul } from './donnees.js';
 import { creerVisee, direction3D, angle, vers, glisser, difference, erreurProbable } from './visee.js';
 import { declinaison } from './magnetisme.js';
@@ -8,7 +8,6 @@ import { creerScene, entre, majuscule } from './scene.js';
 import { choisirPassage, surTrajet, geste } from './guide.js';
 import { creerCamera } from './camera.js';
 import { creerMesure, ecrire, ton } from './mesure.js';
-import { compte } from './croisements.js';
 
 const REFUS = 'Tu as refusé l’accès aux capteurs, aucun souci : la carte du ciel marche sans. Si tu changes d’avis, ferme complètement le navigateur (ou l’appli Orbitarium), rouvre-le, puis touche à nouveau le bouton.';
 const ABSENT = 'Cet appareil ne donne pas son orientation. Le Mode ciel demande un téléphone avec une boussole. La carte du ciel marche partout.';

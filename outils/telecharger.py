@@ -25,7 +25,7 @@ GCAT = "https://planet4589.org/space/gcat/tsv/"
 # fichier local : (adresse, âge minimum en heures avant de redemander)
 SOURCES = {
     "celestrak/satcat.csv": ("https://celestrak.org/pub/satcat.csv", 20),
-    "celestrak/gp-active.csv": (GP + "GROUP=active&FORMAT=csv", 6),
+    "celestrak/gp-active.csv": (GP + "GROUP=active&FORMAT=csv", 11),
     "celestrak/gp-debris.csv": (GP + "NAME=DEB&FORMAT=csv", 20),
     "celestrak/gp-etages.csv": (GP + "NAME=R/B&FORMAT=csv", 20),
     "celestrak/gp-cosmos.csv": (GP + "NAME=COSMOS&FORMAT=csv", 20),

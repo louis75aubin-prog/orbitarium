@@ -61,13 +61,20 @@ a { color: var(--bleu); }
 #resultats .vide { display: block; padding: 16px; color: var(--texte-2); cursor: default; }
 .pastilles { position: fixed; z-index: 1; top: calc(104px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); right: calc(12px + env(safe-area-inset-right)); display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; } /* sous le panneau, qui les recouvre quand il monte */
 .pastilles > * { pointer-events: auto; }
-#heure, #approx, #instant, .mesure { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px; border-radius: 16px; background: var(--fond); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#heure, #approx, #instant, #prochain, .mesure { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px; border-radius: 16px; background: var(--fond); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mesure { white-space: normal; }
-#heure { position: relative; }
-#heure::after { content: ""; position: absolute; inset: -6px 0; } /* 44 px à toucher, même si la pastille est plus fine */
+#heure, #prochain { position: relative; }
+#heure::after, #prochain::after { content: ""; position: absolute; inset: -6px 0; } /* 44 px à toucher, même si la pastille est plus fine */
 #heure-point { width: 8px; height: 8px; border-radius: 50%; background: var(--r6); }
 #heure.accelere #heure-point { background: var(--r4); }
 #approx { color: var(--ambre); }
+#prochain { max-width: 100%; padding-left: 8px; text-align: left; }
+#prochain svg { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--ambre); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+#prochain-texte { overflow: hidden; text-overflow: ellipsis; }
+#film { display: flex; align-items: center; gap: 12px; max-width: 100%; padding: 8px 8px 8px 16px; border-radius: var(--rayon-m); background: var(--fond); font-size: 13px; }
+#film strong, #film span { display: block; } #film strong { font-size: 15px; font-weight: 600; } #film span { color: var(--texte-2); }
+#film .bouton { flex: none; }
+.film #heure, .film #approx { display: none; }
 
 /* Départ vers Panoptès : il ne reste que le globe et le sélecteur. */
 :is(.outils, .pastilles, .feuille, .onglets) { transition: opacity var(--vite) linear; }
@@ -148,7 +155,7 @@ button.ligne:active { background: var(--fond-3); }
 a.bouton { display: inline-flex; align-items: center; text-decoration: none; }
 .bouton.fort, .bouton[aria-pressed="true"] { background: var(--plein); color: #fff; }
 .bouton.danger { background: var(--teinte-rouge); color: var(--rouge); }
-.bouton:active, .reperes button:active, .lire:active, .fermer:active, #heure:active { transform: scale(.97); }
+.bouton:active, .reperes button:active, .lire:active, .fermer:active, #heure:active, #prochain:active { transform: scale(.97); }
 .bouton:disabled { opacity: .5; }
 
 .role { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 15px; }
@@ -190,6 +197,14 @@ a.bouton { display: inline-flex; align-items: center; text-decoration: none; }
 .segments { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin-bottom: 12px; padding: 2px; border-radius: var(--rayon-liste); background: var(--fond-3); }
 .segments button { min-height: 44px; border-radius: var(--rayon-s); font-size: 15px; font-weight: 500; transition: background var(--vite) var(--courbe); }
 .segments button[aria-pressed="true"] { background: var(--fond-2); font-weight: 600; }
+
+/* --- décollages --- */
+.statut { flex: none; padding: 4px 8px; border-radius: var(--rayon-s); background: var(--fond-3); color: var(--texte); font-size: 12px; font-weight: 600; }
+.statut::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #8e8e93; }
+.statut.vert::before { background: var(--vert); } .statut.orange::before { background: #ff9f0a; } .statut.rouge::before { background: #ff453a; }
+.etat-tir { display: flex; align-items: flex-start; gap: 12px; margin-top: 12px; color: var(--texte-2); font-size: 13px; }
+.titre-ligne + .rebours { margin-top: 8px; }
+.entree { margin-top: 16px; }
 
 .estime { margin-top: 8px; font-size: 13px; color: var(--alerte-texte); }
 .frise.simple input { width: 100%; margin: 4px 0 0; }
@@ -273,5 +288,7 @@ a.bouton { display: inline-flex; align-items: center; text-decoration: none; }
   .pastilles { top: auto; bottom: calc(var(--onglets) + 8px); } /* en bas : sous la recherche, elles cacheraient le globe */
   .feuille { left: 50%; right: env(safe-area-inset-right); height: calc(100% - var(--onglets) - 8px) !important; }
   .poignee { height: 12px; pointer-events: none; } .poignee::before { display: none; }
+  .pastilles:has(#film:not([hidden])) > :not(#film) { display: none; } /* pas la place pour les deux */
+  .film .feuille { visibility: hidden; } /* pendant l'animation d'un décollage, le globe prend cette moitié */
 }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
