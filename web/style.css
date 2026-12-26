@@ -282,6 +282,7 @@ a.bouton { display: inline-flex; align-items: center; text-decoration: none; }
   .onglets svg { width: 20px; height: 20px; }
   .onglets button[aria-current="page"] { background: var(--fond-3); color: var(--texte); }
   .pastilles { top: 16px; left: 420px; right: auto; max-width: calc(50vw - 310px); } /* s'arrête avant le sélecteur */
+  #prochain { flex: none; max-width: calc(100vw - 436px); } /* sur la deuxième rangée, elle peut passer sous le sélecteur : le compte à rebours reste lisible */
 }
 @media (max-height: 480px) { /* téléphone couché : le globe à gauche, le panneau à droite sur toute la hauteur */
   .outils, .pastilles { right: calc(50% + 8px); }
