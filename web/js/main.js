@@ -259,6 +259,7 @@ function ecrireHeure() {
 }
 let avantImage = performance.now(), seconde = 0, tours = 0, debutTours = 0, travail = 0;
 const pauses = []; // [moment, durée] des 5 dernières secondes, seulement avec ?mesure
+let taille = `${innerWidth} ${innerHeight}`; // celle que la page connaît
 function image(t) {
   requestAnimationFrame(image);
   if (app.modeCiel) { avantImage = debutTours = t; tours = 0; return; } // le Mode ciel couvre tout : inutile de dessiner le globe
@@ -274,6 +275,7 @@ function image(t) {
     seconde = t;
     if (!passe) ecrireHeure();
     tourner(app);
+    if (`${innerWidth} ${innerHeight}` !== taille) dispatchEvent(new Event('resize')); // iOS annonce parfois la rotation avant d'avoir changé la taille
     if (app.selection?.couche && !app.selection.passages) rafraichir(app.selection.id);
     else if (app.vue === 'ciel' && !app.selection) rafraichirCiel(app);
     else if (app.vue === 'croisements' && !app.selection) rafraichirCroisements(app);
@@ -305,6 +307,7 @@ async function demarrer() {
   if (new URLSearchParams(location.search).has('mesure')) { app.mesure = h('p', { class: 'mesure' }); document.querySelector('.pastilles').append(app.mesure); window.orbitarium = app; }
 
   const debout = () => innerHeight >= innerWidth, recadrer = recadreur(debout());
+  addEventListener('resize', () => { taille = `${innerWidth} ${innerHeight}`; });
   addEventListener('resize', () => { const d = recadrer(debout(), globe.oeil.dist, globe.distancePour(1.12)); if (d !== null) { globe.lacher(); globe.oeil.dist = d; globe.redessiner(); } }); // téléphone tourné ou plié : le globe est recadré
 
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => app.redessinerVue(true)); // les dessins du panneau reprennent les couleurs du nouveau mode

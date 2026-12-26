@@ -144,7 +144,7 @@ export function lancerFilm(app, t, seul = false) {
   arreterFilm(app);
   clearTimeout(attente);
   const { lat, lon, dist } = g.oeil;
-  film = { t, seul, debut: performance.now(), avant: { lat, lon, dist }, cap: capDe(t), tenu: true };
+  film = { t, seul, debut: performance.now(), avant: { lat, lon, dist, debout: innerHeight >= innerWidth }, cap: capDe(t), tenu: true };
   dernierFilm = t;
   g.decoller({ lat: t.lat, lon: t.lon, cap: film.cap });
   g.u.attenue.value = 0.22; // les satellites s'effacent pour laisser voir la traînée
@@ -169,7 +169,7 @@ export function arreterFilm(app, revoir = false) {
   g.decoller(null);
   g.u.attenue.value = app.selection ? 0.55 : 1;
   if (tenu && revoir) { // le globe revient où l'utilisateur l'avait laissé, ou sur la base si sa fiche est ouverte
-    if (seul || !app.decollages) g.voler(avant.lat, avant.lon, avant.dist); else g.voler(t.lat, t.lon, g.distancePour(1.12));
+    if (seul || !app.decollages) g.voler(avant.lat, avant.lon, avant.debout === innerHeight >= innerWidth ? avant.dist : g.distancePour(1.12)); else g.voler(t.lat, t.lon, g.distancePour(1.12));
   }
   $('film').hidden = !revoir;
   if (!revoir) return;
