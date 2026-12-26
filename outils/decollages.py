@@ -31,6 +31,7 @@ QUESTIONS = 3  # demandes en plus, au maximum, pour savoir ce que sont devenus d
 # Codes de la source : https://ll.thespacedevs.com/2.3.0/config/launch_statuses/ et /config/net_precisions/
 REUSSI, RATE, PARTIEL = 3, 4, 7
 FINIS = {REUSSI, RATE, PARTIEL}
+PARTIS = FINIS | {6, 9}  # en vol, satellite largué
 SECONDE, A_LA_MINUTE, A_L_HEURE, MATIN, APRES_MIDI, AU_JOUR = range(6)
 
 GENRES = {"Earth Science": "Sciences de la Terre", "Planetary Science": "Étude des planètes", "Astrophysics": "Astrophysique",
@@ -138,7 +139,7 @@ def suivre(avant, tirs, maintenant, demander):
                     pass
             presents[vieux["id"]] = nouveau
         if nouveau is not vieux and not nouveau.get("retire"):
-            if date_changee(vieux, nouveau):
+            if vieux.get("statut") not in PARTIS and date_changee(vieux, nouveau):  # après le tir, la source corrige l'heure : ce n'est pas un report
                 nouveau["avant"] = [vieux["net"], vieux["precision"]]
             elif vieux.get("avant"):
                 nouveau["avant"] = vieux["avant"]

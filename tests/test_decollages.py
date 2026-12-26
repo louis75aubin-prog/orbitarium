@@ -89,6 +89,11 @@ class Suivi(unittest.TestCase):
         self.assertEqual(t["statut"], d.RATE)
         self.assertNotIn("avant", t)
 
+    def test_une_heure_corrigee_apres_le_tir_n_est_pas_un_report(self):
+        # vu en vrai le 26 décembre 2026 : un Soyouz déjà parti, noté à 6 h 30, puis à 4 h 30
+        t, = d.suivre([tir(net=LE_26, statut=d.REUSSI, precision=2)], [tir(net=LE_26 - 2 * d.HEURE, statut=d.REUSSI)], LE_26 + d.JOUR, jamais)
+        self.assertNotIn("avant", t)
+
     def test_trois_questions_au_plus(self):
         demandes = []
         vieux = [tir(f"{k}0000000-0000-0000-0000-000000000000") for k in range(6)]
